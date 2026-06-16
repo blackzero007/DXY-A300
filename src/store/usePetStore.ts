@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { loadPetState, savePetState, calculateOfflineDecay, computeStage, type PetState, type EvolutionStage } from '@/utils/storage'
 import { useAchievementStore } from '@/store/useAchievementStore'
+import { useTaskStore } from '@/store/useTaskStore'
 import type { AchievementCheckState } from '@/utils/achievements'
 
 interface PetStore extends PetState {
@@ -70,6 +71,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (newStage > prevStage) {
       get().onEvolution?.(newStage)
     }
+    useTaskStore.getState().updateProgress('feed', 1)
     get().checkAchievements()
   },
 
@@ -90,6 +92,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (newStage > prevStage) {
       get().onEvolution?.(newStage)
     }
+    useTaskStore.getState().updateProgress('play', 1)
     get().checkAchievements()
   },
 

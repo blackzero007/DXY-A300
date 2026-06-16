@@ -7,9 +7,11 @@ import { ActionButtons } from '@/components/ActionButtons'
 import { NameModal } from '@/components/NameModal'
 import { EvolutionCelebration } from '@/components/EvolutionCelebration'
 import { AchievementNotification } from '@/components/AchievementNotification'
+import { DailyTasks } from '@/components/DailyTasks'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
+import { useTaskStore } from '@/store/useTaskStore'
 import { type EvolutionStage } from '@/utils/storage'
 import type { Achievement } from '@/utils/achievements'
 
@@ -93,6 +95,10 @@ export default function Home() {
           </div>
 
           <ActionButtons onAction={handleAction} />
+
+          <div className="mt-4">
+            <DailyTasks />
+          </div>
 
           <p className="text-center text-gray-400 text-xs mt-6">
             记得定时照顾你的小宠物哦~
