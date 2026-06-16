@@ -129,3 +129,34 @@ body {
     transform: scale(1) translateY(0);
   }
 }
+
+.achievement-particle {
+  animation: achievementParticle 2s ease-out forwards;
+  opacity: 0;
+}
+
+@keyframes achievementParticle {
+  0% {
+    transform: translate(0, 0) scale(0);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+    transform: translate(0, -20px) scale(1);
+  }
+  100% {
+    transform: translate(var(--particle-x, 0), var(--particle-y, -100px)) scale(0.3);
+    opacity: 0;
+  }
+}
+
+.achievement-particle-fade {
+  animation: achievementParticleFade 0.5s ease-out forwards !important;
+}
+
+@keyframes achievementParticleFade {
+  to {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}

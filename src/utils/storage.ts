@@ -93,3 +93,66 @@ export function calculateOfflineDecay(state: PetState): PetState {
     lastUpdateTime: now,
   }
 }
+
+export interface AchievementRecord {
+  id: string
+  unlockedAt: number
+}
+
+export interface AchievementState {
+  unlockedAchievements: AchievementRecord[]
+  lastActionDate: string
+  consecutiveDays: number
+}
+
+const ACHIEVEMENT_STORAGE_KEY = 'virtual-pet-achievements'
+
+const DEFAULT_ACHIEVEMENT_STATE: AchievementState = {
+  unlockedAchievements: [],
+  lastActionDate: '',
+  consecutiveDays: 0,
+}
+
+export function loadAchievementState(): AchievementState {
+  try {
+    const saved = localStorage.getItem(ACHIEVEMENT_STORAGE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as AchievementState
+      return { ...DEFAULT_ACHIEVEMENT_STATE, ...parsed }
+    }
+  } catch {
+    console.error('Failed to load achievement state from localStorage')
+  }
+  return { ...DEFAULT_ACHIEVEMENT_STATE }
+}
+
+export function saveAchievementState(state: AchievementState): void {
+  try {
+    localStorage.setItem(ACHIEVEMENT_STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    console.error('Failed to save achievement state to localStorage')
+  }
+}
+
+export function updateConsecutiveDays(state: AchievementState): AchievementState {
+  const today = new Date().toDateString()
+  const lastDate = state.lastActionDate
+
+  if (!lastDate) {
+    return { ...state, lastActionDate: today, consecutiveDays: 1 }
+  }
+
+  const todayDate = new Date(today)
+  const lastActionDateObj = new Date(lastDate)
+
+  const diffTime = todayDate.getTime() - lastActionDateObj.getTime()
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+
+  if (diffDays === 0) {
+    return state
+  } else if (diffDays === 1) {
+    return { ...state, lastActionDate: today, consecutiveDays: state.consecutiveDays + 1 }
+  } else {
+    return { ...state, lastActionDate: today, consecutiveDays: 1 }
+  }
+}

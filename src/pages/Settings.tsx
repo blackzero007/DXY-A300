@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit3 } from 'lucide-react'
+import { ArrowLeft, Edit3, Trophy, ChevronRight } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
+import { useAchievementStore } from '@/store/useAchievementStore'
 import { NameModal } from '@/components/NameModal'
 import { STAGE_THRESHOLDS } from '@/utils/storage'
+import { ACHIEVEMENTS } from '@/utils/achievements'
 
 export default function Settings() {
   const navigate = useNavigate()
   const { petName, totalFeedCount, totalPlayCount } = usePetStore()
+  const { unlockedAchievements } = useAchievementStore()
   const [showNameModal, setShowNameModal] = useState(false)
   const totalActionCount = totalFeedCount + totalPlayCount
   const currentStageIdx = STAGE_THRESHOLDS.reduce((acc, t, i) => totalActionCount >= t.requiredCount ? i : acc, 0)
   const currentStage = STAGE_THRESHOLDS[currentStageIdx]
   const nextStage = STAGE_THRESHOLDS[currentStageIdx + 1]
+  const achievementProgress = `${unlockedAchievements.length}/${ACHIEVEMENTS.length}`
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-cream-50 via-peach-50 to-mint-50">
@@ -86,6 +90,22 @@ export default function Settings() {
                 <p className="text-xs text-amber-500 font-medium mt-1">✨ 已达最终形态！</p>
               )}
             </div>
+
+            <button
+              onClick={() => navigate('/achievements')}
+              className="w-full p-4 bg-white/60 rounded-2xl flex items-center justify-between hover:bg-white/80 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                  <Trophy className="w-5 h-5 text-amber-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-bold text-gray-800">成就徽章</p>
+                  <p className="text-xs text-gray-400">已解锁 {achievementProgress}</p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-gray-400" />
+            </button>
 
             <div className="p-4 bg-white/60 rounded-2xl">
               <div className="flex items-center gap-3 mb-3">

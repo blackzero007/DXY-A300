@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { loadPetState, savePetState, calculateOfflineDecay, computeStage, type PetState, type EvolutionStage } from '@/utils/storage'
+import { useAchievementStore } from '@/store/useAchievementStore'
+import type { AchievementCheckState } from '@/utils/achievements'
 
 interface PetStore extends PetState {
   feed: () => void
@@ -11,6 +13,7 @@ interface PetStore extends PetState {
   getTotalActionCount: () => number
   onEvolution?: (newStage: EvolutionStage) => void
   setOnEvolution: (cb: ((stage: EvolutionStage) => void) | undefined) => void
+  checkAchievements: () => void
 }
 
 export const usePetStore = create<PetStore>((set, get) => ({
@@ -44,6 +47,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const withDecay = calculateOfflineDecay(loaded)
     set(withDecay)
     savePetState({ ...withDecay, lastUpdateTime: Date.now() })
+    useAchievementStore.getState().init()
   },
 
   feed: () => {
@@ -63,6 +67,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (newStage > prevStage) {
       get().onEvolution?.(newStage)
     }
+    get().checkAchievements()
   },
 
   play: () => {
@@ -82,6 +87,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (newStage > prevStage) {
       get().onEvolution?.(newStage)
     }
+    get().checkAchievements()
   },
 
   decay: () => {
@@ -136,5 +142,21 @@ export const usePetStore = create<PetStore>((set, get) => ({
     }
     set(newState)
     savePetState(newState)
+    get().checkAchievements()
+  },
+
+  checkAchievements: () => {
+    const state = get()
+    const checkState: AchievementCheckState = {
+      totalFeedCount: state.totalFeedCount,
+      totalPlayCount: state.totalPlayCount,
+      hunger: state.hunger,
+      happiness: state.happiness,
+      hasNamed: state.hasNamed,
+      evolutionStage: computeStage(state.totalFeedCount + state.totalPlayCount),
+      consecutiveDays: 0,
+      currentHour: new Date().getHours(),
+    }
+    useAchievementStore.getState().checkAndUnlockAchievements(checkState)
   },
 }))
