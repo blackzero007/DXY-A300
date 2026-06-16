@@ -1,3 +1,22 @@
+export type EvolutionStage = 0 | 1 | 2 | 3
+
+export const STAGE_THRESHOLDS: { stage: EvolutionStage; requiredCount: number; name: string }[] = [
+  { stage: 0, requiredCount: 0, name: '蛋' },
+  { stage: 1, requiredCount: 5, name: '幼崽' },
+  { stage: 2, requiredCount: 15, name: '成长期' },
+  { stage: 3, requiredCount: 30, name: '完全体' },
+]
+
+export function computeStage(totalActionCount: number): EvolutionStage {
+  let stage: EvolutionStage = 0
+  for (const t of STAGE_THRESHOLDS) {
+    if (totalActionCount >= t.requiredCount) {
+      stage = t.stage
+    }
+  }
+  return stage
+}
+
 export interface PetState {
   hunger: number
   happiness: number
@@ -6,6 +25,8 @@ export interface PetState {
   hungerAccum: number
   happinessAccum: number
   hasNamed: boolean
+  totalFeedCount: number
+  totalPlayCount: number
 }
 
 const STORAGE_KEY = 'virtual-pet-state'
@@ -18,6 +39,8 @@ const DEFAULT_STATE: PetState = {
   hungerAccum: 0,
   happinessAccum: 0,
   hasNamed: false,
+  totalFeedCount: 0,
+  totalPlayCount: 0,
 }
 
 export function loadPetState(): PetState {

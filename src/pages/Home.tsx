@@ -1,19 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
 import { NameModal } from '@/components/NameModal'
+import { EvolutionCelebration } from '@/components/EvolutionCelebration'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
+import { type EvolutionStage } from '@/utils/storage'
 
 export default function Home() {
   usePetDecay()
   const navigate = useNavigate()
   const [actionMood, setActionMood] = useState<'eating' | 'playing' | null>(null)
   const [showNameModal, setShowNameModal] = useState(false)
-  const { hunger, happiness, hasNamed } = usePetStore()
+  const [evolutionStage, setEvolutionStage] = useState<EvolutionStage | null>(null)
+  const { hunger, happiness, hasNamed, setOnEvolution } = usePetStore()
 
   useEffect(() => {
     if (!hasNamed) {
@@ -22,6 +25,15 @@ export default function Home() {
       setShowNameModal(false)
     }
   }, [hasNamed])
+
+  const handleEvolution = useCallback((stage: EvolutionStage) => {
+    setEvolutionStage(stage)
+  }, [])
+
+  useEffect(() => {
+    setOnEvolution(handleEvolution)
+    return () => setOnEvolution(undefined)
+  }, [setOnEvolution, handleEvolution])
 
   const handleAction = (action: 'feed' | 'play') => {
     setActionMood(action === 'feed' ? 'eating' : 'playing')
@@ -69,6 +81,13 @@ export default function Home() {
         onClose={() => setShowNameModal(false)}
         showCancel={false}
       />
+
+      {evolutionStage !== null && (
+        <EvolutionCelebration
+          stage={evolutionStage}
+          onComplete={() => setEvolutionStage(null)}
+        />
+      )}
     </div>
   )
 }

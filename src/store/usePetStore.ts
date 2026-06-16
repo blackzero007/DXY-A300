@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { loadPetState, savePetState, calculateOfflineDecay, type PetState } from '@/utils/storage'
+import { loadPetState, savePetState, calculateOfflineDecay, computeStage, type PetState, type EvolutionStage } from '@/utils/storage'
 
 interface PetStore extends PetState {
   feed: () => void
@@ -7,6 +7,10 @@ interface PetStore extends PetState {
   decay: () => void
   init: () => void
   setPetName: (name: string) => void
+  getStage: () => EvolutionStage
+  getTotalActionCount: () => number
+  onEvolution?: (newStage: EvolutionStage) => void
+  setOnEvolution: (cb: ((stage: EvolutionStage) => void) | undefined) => void
 }
 
 export const usePetStore = create<PetStore>((set, get) => ({
@@ -17,6 +21,23 @@ export const usePetStore = create<PetStore>((set, get) => ({
   hungerAccum: 0,
   happinessAccum: 0,
   hasNamed: false,
+  totalFeedCount: 0,
+  totalPlayCount: 0,
+  onEvolution: undefined,
+
+  setOnEvolution: (cb) => {
+    get().onEvolution = cb
+  },
+
+  getStage: () => {
+    const state = get()
+    return computeStage(state.totalFeedCount + state.totalPlayCount)
+  },
+
+  getTotalActionCount: () => {
+    const state = get()
+    return state.totalFeedCount + state.totalPlayCount
+  },
 
   init: () => {
     const loaded = loadPetState()
@@ -27,26 +48,40 @@ export const usePetStore = create<PetStore>((set, get) => ({
 
   feed: () => {
     const state = get()
+    const prevStage = computeStage(state.totalFeedCount + state.totalPlayCount)
     const newHunger = Math.min(100, state.hunger + 15)
+    const newTotalFeedCount = state.totalFeedCount + 1
     const newState = {
       ...state,
       hunger: newHunger,
       lastUpdateTime: Date.now(),
+      totalFeedCount: newTotalFeedCount,
     }
+    const newStage = computeStage(newTotalFeedCount + state.totalPlayCount)
     set(newState)
     savePetState(newState)
+    if (newStage > prevStage) {
+      get().onEvolution?.(newStage)
+    }
   },
 
   play: () => {
     const state = get()
+    const prevStage = computeStage(state.totalFeedCount + state.totalPlayCount)
     const newHappiness = Math.min(100, state.happiness + 20)
+    const newTotalPlayCount = state.totalPlayCount + 1
     const newState = {
       ...state,
       happiness: newHappiness,
       lastUpdateTime: Date.now(),
+      totalPlayCount: newTotalPlayCount,
     }
+    const newStage = computeStage(state.totalFeedCount + newTotalPlayCount)
     set(newState)
     savePetState(newState)
+    if (newStage > prevStage) {
+      get().onEvolution?.(newStage)
+    }
   },
 
   decay: () => {

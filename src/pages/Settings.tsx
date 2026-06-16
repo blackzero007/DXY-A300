@@ -3,11 +3,16 @@ import { useNavigate } from 'react-router-dom'
 import { ArrowLeft, Edit3 } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { NameModal } from '@/components/NameModal'
+import { STAGE_THRESHOLDS } from '@/utils/storage'
 
 export default function Settings() {
   const navigate = useNavigate()
-  const { petName } = usePetStore()
+  const { petName, totalFeedCount, totalPlayCount } = usePetStore()
   const [showNameModal, setShowNameModal] = useState(false)
+  const totalActionCount = totalFeedCount + totalPlayCount
+  const currentStageIdx = STAGE_THRESHOLDS.reduce((acc, t, i) => totalActionCount >= t.requiredCount ? i : acc, 0)
+  const currentStage = STAGE_THRESHOLDS[currentStageIdx]
+  const nextStage = STAGE_THRESHOLDS[currentStageIdx + 1]
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-cream-50 via-peach-50 to-mint-50">
@@ -45,6 +50,41 @@ export default function Settings() {
               >
                 <Edit3 className="w-5 h-5" />
               </button>
+            </div>
+
+            <div className="p-4 bg-white/60 rounded-2xl">
+              <div className="flex items-center gap-3 mb-3">
+                <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                  <span className="text-xl">🧬</span>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-500">进化阶段</p>
+                  <p className="font-bold text-gray-800">{currentStage.name}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 mb-2">
+                {STAGE_THRESHOLDS.map((t, i) => (
+                  <div key={t.stage} className="flex-1 flex flex-col items-center gap-1">
+                    <div
+                      className={`w-full h-2 rounded-full transition-all ${
+                        i <= currentStageIdx
+                          ? 'bg-gradient-to-r from-amber-400 to-orange-400'
+                          : 'bg-gray-200'
+                      }`}
+                    />
+                    <span className={`text-[10px] ${i <= currentStageIdx ? 'text-orange-500 font-medium' : 'text-gray-300'}`}>
+                      {t.name}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <div className="flex justify-between text-xs text-gray-400 mt-2">
+                <span>累计互动 {totalActionCount} 次</span>
+                <span>喂食 {totalFeedCount} / 玩耍 {totalPlayCount}</span>
+              </div>
+              {!nextStage && (
+                <p className="text-xs text-amber-500 font-medium mt-1">✨ 已达最终形态！</p>
+              )}
             </div>
 
             <div className="p-4 bg-white/60 rounded-2xl">
