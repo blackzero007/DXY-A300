@@ -3,6 +3,8 @@ export interface PetState {
   happiness: number
   lastUpdateTime: number
   petName: string
+  hungerAccum: number
+  happinessAccum: number
 }
 
 const STORAGE_KEY = 'virtual-pet-state'
@@ -12,6 +14,8 @@ const DEFAULT_STATE: PetState = {
   happiness: 80,
   lastUpdateTime: Date.now(),
   petName: '小团子',
+  hungerAccum: 0,
+  happinessAccum: 0,
 }
 
 export function loadPetState(): PetState {
@@ -43,16 +47,24 @@ export function calculateOfflineDecay(state: PetState): PetState {
     return { ...state, lastUpdateTime: now }
   }
 
-  const hungerDecay = Math.floor(elapsedSeconds / 30)
-  const happinessDecay = Math.floor(elapsedSeconds / 20)
+  const currentHungerAccum = (state.hungerAccum || 0) + elapsedSeconds
+  const currentHappinessAccum = (state.happinessAccum || 0) + elapsedSeconds
+
+  const hungerDecay = Math.floor(currentHungerAccum / 30)
+  const happinessDecay = Math.floor(currentHappinessAccum / 20)
 
   const newHunger = Math.max(0, state.hunger - hungerDecay)
   const newHappiness = Math.max(0, state.happiness - happinessDecay)
+
+  const newHungerAccum = currentHungerAccum % 30
+  const newHappinessAccum = currentHappinessAccum % 20
 
   return {
     ...state,
     hunger: newHunger,
     happiness: newHappiness,
+    hungerAccum: newHungerAccum,
+    happinessAccum: newHappinessAccum,
     lastUpdateTime: now,
   }
 }

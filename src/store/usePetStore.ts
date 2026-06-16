@@ -13,6 +13,8 @@ export const usePetStore = create<PetStore>((set, get) => ({
   happiness: 80,
   lastUpdateTime: Date.now(),
   petName: '小团子',
+  hungerAccum: 0,
+  happinessAccum: 0,
 
   init: () => {
     const loaded = loadPetState()
@@ -52,24 +54,36 @@ export const usePetStore = create<PetStore>((set, get) => ({
 
     if (elapsedSeconds < 1) return
 
-    const hungerDecay = Math.floor(elapsedSeconds / 30)
-    const happinessDecay = Math.floor(elapsedSeconds / 20)
+    const currentHungerAccum = (state.hungerAccum || 0) + elapsedSeconds
+    const currentHappinessAccum = (state.happinessAccum || 0) + elapsedSeconds
 
-    if (hungerDecay === 0 && happinessDecay === 0) return
+    const hungerDecay = Math.floor(currentHungerAccum / 30)
+    const happinessDecay = Math.floor(currentHappinessAccum / 20)
+
+    if (hungerDecay === 0 && happinessDecay === 0) {
+      const newState = {
+        ...state,
+        hungerAccum: currentHungerAccum,
+        happinessAccum: currentHappinessAccum,
+        lastUpdateTime: now,
+      }
+      set(newState)
+      return
+    }
 
     const newHunger = Math.max(0, state.hunger - hungerDecay)
     const newHappiness = Math.max(0, state.happiness - happinessDecay)
 
-    const remainderHunger = elapsedSeconds % 30
-    const remainderHappiness = elapsedSeconds % 20
-
-    const newLastUpdate = now - Math.min(remainderHunger * 1000, remainderHappiness * 1000)
+    const newHungerAccum = currentHungerAccum % 30
+    const newHappinessAccum = currentHappinessAccum % 20
 
     const newState = {
       ...state,
       hunger: newHunger,
       happiness: newHappiness,
-      lastUpdateTime: newLastUpdate,
+      hungerAccum: newHungerAccum,
+      happinessAccum: newHappinessAccum,
+      lastUpdateTime: now,
     }
 
     set(newState)
