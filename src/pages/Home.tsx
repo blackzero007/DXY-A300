@@ -18,6 +18,8 @@ export default function Home() {
   useEffect(() => {
     if (!hasNamed) {
       setShowNameModal(true)
+    } else {
+      setShowNameModal(false)
     }
   }, [hasNamed])
 
@@ -62,7 +64,11 @@ export default function Home() {
         </div>
       </div>
 
-      <NameModal isOpen={showNameModal} />
+      <NameModal
+        isOpen={showNameModal}
+        onClose={() => setShowNameModal(false)}
+        showCancel={false}
+      />
     </div>
   )
 }

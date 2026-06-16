@@ -4,11 +4,20 @@ import { usePetStore } from '@/store/usePetStore'
 interface NameModalProps {
   isOpen: boolean
   onClose?: () => void
+  onConfirm?: (name: string) => void
   initialName?: string
   title?: string
+  showCancel?: boolean
 }
 
-export function NameModal({ isOpen, onClose, initialName = '', title = '给你的宠物起个名字吧' }: NameModalProps) {
+export function NameModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  initialName = '',
+  title = '给你的宠物起个名字吧',
+  showCancel = true,
+}: NameModalProps) {
   const [name, setName] = useState(initialName)
   const setPetName = usePetStore((state) => state.setPetName)
 
@@ -22,6 +31,7 @@ export function NameModal({ isOpen, onClose, initialName = '', title = '给你�
     const trimmedName = name.trim()
     if (trimmedName) {
       setPetName(trimmedName)
+      onConfirm?.(trimmedName)
       onClose?.()
     }
   }
@@ -58,7 +68,7 @@ export function NameModal({ isOpen, onClose, initialName = '', title = '给你�
         </div>
 
         <div className="flex gap-3">
-          {onClose && (
+          {showCancel && (
             <button
               onClick={onClose}
               className="flex-1 py-3 px-6 rounded-xl font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 transition-colors"
