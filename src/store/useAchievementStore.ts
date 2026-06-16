@@ -20,10 +20,10 @@ interface AchievementStore extends AchievementState {
   setOnAchievementUnlock: (cb: ((achievement: Achievement) => void) | undefined) => void
 }
 
+const _initialAchievementState = loadAchievementState()
+
 export const useAchievementStore = create<AchievementStore>((set, get) => ({
-  unlockedAchievements: [],
-  lastActionDate: '',
-  consecutiveDays: 0,
+  ..._initialAchievementState,
   onAchievementUnlock: undefined,
 
   setOnAchievementUnlock: (cb) => {

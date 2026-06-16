@@ -14,19 +14,21 @@ interface PetStore extends PetState {
   onEvolution?: (newStage: EvolutionStage) => void
   setOnEvolution: (cb: ((stage: EvolutionStage) => void) | undefined) => void
   checkAchievements: () => void
+  _initialized: boolean
 }
 
+const _initialPetState = (() => {
+  const loaded = loadPetState()
+  const withDecay = calculateOfflineDecay(loaded)
+  const state = { ...withDecay, lastUpdateTime: Date.now() }
+  savePetState(state)
+  return state
+})()
+
 export const usePetStore = create<PetStore>((set, get) => ({
-  hunger: 80,
-  happiness: 80,
-  lastUpdateTime: Date.now(),
-  petName: '小团子',
-  hungerAccum: 0,
-  happinessAccum: 0,
-  hasNamed: false,
-  totalFeedCount: 0,
-  totalPlayCount: 0,
+  ..._initialPetState,
   onEvolution: undefined,
+  _initialized: true,
 
   setOnEvolution: (cb) => {
     get().onEvolution = cb
@@ -43,11 +45,12 @@ export const usePetStore = create<PetStore>((set, get) => ({
   },
 
   init: () => {
+    if (get()._initialized) return
     const loaded = loadPetState()
     const withDecay = calculateOfflineDecay(loaded)
-    set(withDecay)
-    savePetState({ ...withDecay, lastUpdateTime: Date.now() })
-    useAchievementStore.getState().init()
+    const state = { ...withDecay, lastUpdateTime: Date.now(), _initialized: true }
+    set(state)
+    savePetState(state)
   },
 
   feed: () => {
