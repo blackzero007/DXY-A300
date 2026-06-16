@@ -5,6 +5,7 @@ export interface PetState {
   petName: string
   hungerAccum: number
   happinessAccum: number
+  hasNamed: boolean
 }
 
 const STORAGE_KEY = 'virtual-pet-state'
@@ -16,6 +17,7 @@ const DEFAULT_STATE: PetState = {
   petName: '小团子',
   hungerAccum: 0,
   happinessAccum: 0,
+  hasNamed: false,
 }
 
 export function loadPetState(): PetState {

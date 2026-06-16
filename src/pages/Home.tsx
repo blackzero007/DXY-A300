@@ -1,14 +1,25 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Settings } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
+import { NameModal } from '@/components/NameModal'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 
 export default function Home() {
   usePetDecay()
+  const navigate = useNavigate()
   const [actionMood, setActionMood] = useState<'eating' | 'playing' | null>(null)
-  const { hunger, happiness } = usePetStore()
+  const [showNameModal, setShowNameModal] = useState(false)
+  const { hunger, happiness, hasNamed } = usePetStore()
+
+  useEffect(() => {
+    if (!hasNamed) {
+      setShowNameModal(true)
+    }
+  }, [hasNamed])
 
   const handleAction = (action: 'feed' | 'play') => {
     setActionMood(action === 'feed' ? 'eating' : 'playing')
@@ -25,6 +36,15 @@ export default function Home() {
       </div>
 
       <div className="relative w-full max-w-md">
+        <div className="absolute -top-2 right-0 z-10">
+          <button
+            onClick={() => navigate('/settings')}
+            className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-gray-600 hover:text-gray-800 hover:bg-white transition-all"
+          >
+            <Settings className="w-5 h-5" />
+          </button>
+        </div>
+
         <div className={`bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/50 transition-all duration-500 ${isLowStatus ? 'ring-2 ring-red-300/50' : ''}`}>
           <div className="mb-8">
             <PetDisplay actionMood={actionMood} />
@@ -41,6 +61,8 @@ export default function Home() {
           </p>
         </div>
       </div>
+
+      <NameModal isOpen={showNameModal} />
     </div>
   )
 }

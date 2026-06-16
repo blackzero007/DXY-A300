@@ -6,6 +6,7 @@ interface PetStore extends PetState {
   play: () => void
   decay: () => void
   init: () => void
+  setPetName: (name: string) => void
 }
 
 export const usePetStore = create<PetStore>((set, get) => ({
@@ -15,6 +16,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
   petName: '小团子',
   hungerAccum: 0,
   happinessAccum: 0,
+  hasNamed: false,
 
   init: () => {
     const loaded = loadPetState()
@@ -86,6 +88,17 @@ export const usePetStore = create<PetStore>((set, get) => ({
       lastUpdateTime: now,
     }
 
+    set(newState)
+    savePetState(newState)
+  },
+
+  setPetName: (name: string) => {
+    const state = get()
+    const newState = {
+      ...state,
+      petName: name,
+      hasNamed: true,
+    }
     set(newState)
     savePetState(newState)
   },
