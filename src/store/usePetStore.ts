@@ -30,6 +30,7 @@ interface PetStore extends MultiPetState {
   switchPet: (petId: string) => void
   onEvolution?: (newStage: EvolutionStage) => void
   setOnEvolution: (cb: ((stage: EvolutionStage) => void) | undefined) => void
+  gameReward: (type: 'hunger' | 'happiness', amount: number) => void
   checkAchievements: () => void
   _initialized: boolean
 }
@@ -296,6 +297,63 @@ export const usePetStore = create<PetStore>((set, get) => ({
       }
     )
 
+    get().checkAchievements()
+  },
+
+  gameReward: (type: 'hunger' | 'happiness', amount: number) => {
+    const state = get()
+    const pet = getCurrentPet(state)
+    const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
+    const updates: Partial<PetState> = { lastUpdateTime: Date.now() }
+    if (type === 'hunger') {
+      updates.hunger = Math.min(100, pet.hunger + amount)
+      updates.totalFeedCount = pet.totalFeedCount + 1
+    } else {
+      updates.happiness = Math.min(100, pet.happiness + amount)
+      updates.totalPlayCount = pet.totalPlayCount + 1
+    }
+    const newPet = { ...pet, ...updates }
+    const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
+    const newState = { ...state, pets: newPets }
+    const newStage = computeStage(newPet.totalFeedCount + newPet.totalPlayCount)
+    set(newState)
+    savePetState(newState)
+
+    useDiaryStore.getState().recordEvent(
+      pet.id,
+      type === 'hunger' ? 'feed' : 'play',
+      type === 'hunger' ? `通过迷你游戏获得了${amount}饱食度` : `通过迷你游戏获得了${amount}快乐度`,
+      {
+        hungerBefore: pet.hunger,
+        hungerAfter: newPet.hunger,
+        happinessBefore: pet.happiness,
+        happinessAfter: newPet.happiness,
+        totalFeedCount: newPet.totalFeedCount,
+        totalPlayCount: newPet.totalPlayCount,
+      }
+    )
+
+    if (newStage > prevStage) {
+      const stageName = STAGE_THRESHOLDS[newStage].name
+      useDiaryStore.getState().recordEvent(
+        pet.id,
+        'evolution',
+        `进化到了${stageName}阶段`,
+        {
+          oldStage: prevStage,
+          newStage,
+          stageName,
+          totalActionCount: newPet.totalFeedCount + newPet.totalPlayCount,
+        }
+      )
+      get().onEvolution?.(newStage)
+    }
+
+    if (type === 'hunger') {
+      useTaskStore.getState().updateProgress('feed', 1)
+    } else {
+      useTaskStore.getState().updateProgress('play', 1)
+    }
     get().checkAchievements()
   },
 

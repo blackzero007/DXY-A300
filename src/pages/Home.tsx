@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy, PawPrint, BookOpen } from 'lucide-react'
+import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -8,6 +8,8 @@ import { NameModal } from '@/components/NameModal'
 import { EvolutionCelebration } from '@/components/EvolutionCelebration'
 import { AchievementNotification } from '@/components/AchievementNotification'
 import { DailyTasks } from '@/components/DailyTasks'
+import { CatchFoodGame } from '@/components/CatchFoodGame'
+import { MemoryCardGame } from '@/components/MemoryCardGame'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
@@ -20,6 +22,8 @@ export default function Home() {
   const navigate = useNavigate()
   const [actionMood, setActionMood] = useState<'eating' | 'playing' | null>(null)
   const [showNameModal, setShowNameModal] = useState(false)
+  const [showCatchFoodGame, setShowCatchFoodGame] = useState(false)
+  const [showMemoryCardGame, setShowMemoryCardGame] = useState(false)
   const [evolutionStage, setEvolutionStage] = useState<EvolutionStage | null>(null)
   const [unlockedAchievement, setUnlockedAchievement] = useState<Achievement | null>(null)
   const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
@@ -147,6 +151,26 @@ export default function Home() {
             <DailyTasks />
           </div>
 
+          <div className="mt-4">
+            <p className="text-xs font-medium text-gray-400 mb-2 text-center">迷你游戏</p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowCatchFoodGame(true)}
+                className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-white font-bold text-sm transition-all duration-200 shadow-md bg-gradient-to-b from-orange-400 to-orange-500 hover:from-orange-300 hover:to-orange-400 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0.5"
+              >
+                <Gamepad2 className="w-4 h-4" />
+                <span>接食物</span>
+              </button>
+              <button
+                onClick={() => setShowMemoryCardGame(true)}
+                className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl text-white font-bold text-sm transition-all duration-200 shadow-md bg-gradient-to-b from-purple-400 to-purple-500 hover:from-purple-300 hover:to-purple-400 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0.5"
+              >
+                <Puzzle className="w-4 h-4" />
+                <span>记忆翻牌</span>
+              </button>
+            </div>
+          </div>
+
           <p className="text-center text-gray-400 text-xs mt-6">
             记得定时照顾你的小宠物哦~
           </p>
@@ -169,6 +193,16 @@ export default function Home() {
       <AchievementNotification
         achievement={unlockedAchievement}
         onComplete={() => setUnlockedAchievement(null)}
+      />
+
+      <CatchFoodGame
+        isOpen={showCatchFoodGame}
+        onClose={() => setShowCatchFoodGame(false)}
+      />
+
+      <MemoryCardGame
+        isOpen={showMemoryCardGame}
+        onClose={() => setShowMemoryCardGame(false)}
       />
     </div>
   )
