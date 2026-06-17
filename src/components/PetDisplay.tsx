@@ -1,10 +1,20 @@
 import { usePetStore } from '@/store/usePetStore'
-import { STAGE_THRESHOLDS, type EvolutionStage, type PetType } from '@/utils/storage'
+import {
+  STAGE_THRESHOLDS,
+  SKIN_COLOR_INFO,
+  ACCESSORY_INFO,
+  type EvolutionStage,
+  type PetType,
+  type SkinColor,
+  type Accessory,
+} from '@/utils/storage'
 
 type PetMood = 'happy' | 'normal' | 'hungry' | 'sad' | 'weak' | 'eating' | 'playing'
 
 interface PetDisplayProps {
   actionMood?: 'eating' | 'playing' | null
+  previewSkinColor?: SkinColor
+  previewAccessory?: Accessory
 }
 
 const CAT_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
@@ -68,10 +78,13 @@ function getMoodText(mood: PetMood, petType: PetType): string {
   }
 }
 
-export function PetDisplay({ actionMood }: PetDisplayProps) {
+export function PetDisplay({ actionMood, previewSkinColor, previewAccessory }: PetDisplayProps) {
   const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
   const { hunger, happiness, petName, totalFeedCount, totalPlayCount, petType } = currentPet
   const totalActionCount = totalFeedCount + totalPlayCount
+
+  const skinColor = previewSkinColor ?? currentPet.skinColor
+  const accessory = previewAccessory ?? currentPet.accessory
 
   let stage: EvolutionStage = 0
   for (const t of STAGE_THRESHOLDS) {
@@ -89,12 +102,52 @@ export function PetDisplay({ actionMood }: PetDisplayProps) {
     ? `距下一阶段还需 ${nextStage.requiredCount - totalActionCount} 次互动`
     : '已达最终形态！'
 
+  const skinFilter = SKIN_COLOR_INFO[skinColor].filter
+  const accessoryEmoji = accessory ? ACCESSORY_INFO[accessory].emoji : null
+  const accessoryPosition = accessory ? ACCESSORY_INFO[accessory].position : null
+
+  const accessoryStyle = (() => {
+    switch (accessoryPosition) {
+      case 'top':
+        return 'top-0 left-1/2 -translate-x-1/2 -translate-y-4 md:-translate-y-6'
+      case 'head':
+        return 'top-2 right-0 -translate-x-2 md:-translate-x-4'
+      case 'face':
+        return 'top-1/3 left-1/2 -translate-x-1/2'
+      case 'neck':
+        return 'bottom-0 left-1/2 -translate-x-1/2 translate-y-2 md:translate-y-4'
+      default:
+        return ''
+    }
+  })()
+
+  const accessorySizeClass = (() => {
+    switch (stage) {
+      case 0: return 'text-2xl md:text-3xl'
+      case 1: return 'text-3xl md:text-4xl'
+      case 2: return 'text-4xl md:text-5xl'
+      case 3: return 'text-5xl md:text-6xl'
+      default: return 'text-3xl'
+    }
+  })()
+
   return (
     <div className="flex flex-col items-center">
       <div className="relative mb-4">
         <div className="absolute inset-0 bg-gradient-radial from-peach-200/40 to-transparent rounded-full blur-3xl scale-150" />
         <div className="relative pet-breathe">
-          <span className={`${sizeClass} select-none block transition-all duration-700`}>
+          {accessoryEmoji && (
+            <span
+              className={`absolute ${accessoryStyle} ${accessorySizeClass} select-none z-10 pointer-events-none animate-bounce`}
+              style={{ animationDuration: '3s' }}
+            >
+              {accessoryEmoji}
+            </span>
+          )}
+          <span
+            className={`${sizeClass} select-none block transition-all duration-700`}
+            style={{ filter: skinFilter }}
+          >
             {emoji}
           </span>
         </div>

@@ -1,9 +1,25 @@
 export type PetType = 'cat' | 'dog' | 'rabbit'
+export type SkinColor = 'orange' | 'white' | 'black' | 'calico'
+export type Accessory = 'hat' | 'glasses' | 'scarf' | 'bow' | null
 
 export const PET_TYPE_INFO: Record<PetType, { name: string; emoji: string; defaultName: string }> = {
   cat: { name: '猫咪', emoji: '🐱', defaultName: '小团子' },
   dog: { name: '狗狗', emoji: '🐶', defaultName: '小旺财' },
   rabbit: { name: '兔子', emoji: '🐰', defaultName: '小萝卜' },
+}
+
+export const SKIN_COLOR_INFO: Record<SkinColor, { name: string; color: string; filter: string }> = {
+  orange: { name: '橘猫', color: '#F59E0B', filter: 'none' },
+  white: { name: '白猫', color: '#F9FAFB', filter: 'brightness(1.8) saturate(0.3)' },
+  black: { name: '黑猫', color: '#1F2937', filter: 'brightness(0.4) saturate(1.2)' },
+  calico: { name: '花猫', color: '#D97706', filter: 'hue-rotate(-10deg) saturate(1.1)' },
+}
+
+export const ACCESSORY_INFO: Record<NonNullable<Accessory>, { name: string; emoji: string; position: string }> = {
+  hat: { name: '帽子', emoji: '🎩', position: 'top' },
+  glasses: { name: '眼镜', emoji: '👓', position: 'face' },
+  scarf: { name: '围巾', emoji: '🧣', position: 'neck' },
+  bow: { name: '蝴蝶结', emoji: '🎀', position: 'head' },
 }
 
 export type EvolutionStage = 0 | 1 | 2 | 3
@@ -28,6 +44,8 @@ export function computeStage(totalActionCount: number): EvolutionStage {
 export interface PetState {
   id: string
   petType: PetType
+  skinColor: SkinColor
+  accessory: Accessory
   hunger: number
   happiness: number
   lastUpdateTime: number
@@ -55,6 +73,8 @@ export function createDefaultPet(petType: PetType): PetState {
   return {
     id: generatePetId(),
     petType,
+    skinColor: 'orange',
+    accessory: null,
     hunger: 80,
     happiness: 80,
     lastUpdateTime: Date.now(),

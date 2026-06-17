@@ -10,6 +10,8 @@ import {
   type EvolutionStage,
   type MultiPetState,
   type PetType,
+  type SkinColor,
+  type Accessory,
   STAGE_THRESHOLDS,
 } from '@/utils/storage'
 import { useAchievementStore } from '@/store/useAchievementStore'
@@ -23,6 +25,8 @@ interface PetStore extends MultiPetState {
   decay: () => void
   init: () => void
   setPetName: (name: string) => void
+  setSkinColor: (color: SkinColor) => void
+  setAccessory: (accessory: Accessory) => void
   getStage: () => EvolutionStage
   getTotalActionCount: () => number
   getCurrentPet: () => PetState
@@ -298,6 +302,34 @@ export const usePetStore = create<PetStore>((set, get) => ({
     )
 
     get().checkAchievements()
+  },
+
+  setSkinColor: (color: SkinColor) => {
+    const state = get()
+    const pet = getCurrentPet(state)
+    const newPet = {
+      ...pet,
+      skinColor: color,
+      lastUpdateTime: Date.now(),
+    }
+    const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
+    const newState = { ...state, pets: newPets }
+    set(newState)
+    savePetState(newState)
+  },
+
+  setAccessory: (accessory: Accessory) => {
+    const state = get()
+    const pet = getCurrentPet(state)
+    const newPet = {
+      ...pet,
+      accessory,
+      lastUpdateTime: Date.now(),
+    }
+    const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
+    const newState = { ...state, pets: newPets }
+    set(newState)
+    savePetState(newState)
   },
 
   gameReward: (type: 'hunger' | 'happiness', amount: number) => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users } from 'lucide-react'
+import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users, Shirt } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -12,6 +12,7 @@ import { AchievementNotification } from '@/components/AchievementNotification'
 import { DailyTasks } from '@/components/DailyTasks'
 import { CatchFoodGame } from '@/components/CatchFoodGame'
 import { MemoryCardGame } from '@/components/MemoryCardGame'
+import { AppearanceModal } from '@/components/AppearanceModal'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
@@ -27,6 +28,7 @@ export default function Home() {
   const [showNameModal, setShowNameModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
   const [showFriendCodeModal, setShowFriendCodeModal] = useState(false)
+  const [showAppearanceModal, setShowAppearanceModal] = useState(false)
   const [showCatchFoodGame, setShowCatchFoodGame] = useState(false)
   const [showMemoryCardGame, setShowMemoryCardGame] = useState(false)
   const [evolutionStage, setEvolutionStage] = useState<EvolutionStage | null>(null)
@@ -94,6 +96,13 @@ export default function Home() {
         </div>
 
         <div className="absolute -top-2 right-0 z-10 flex gap-2">
+          <button
+            onClick={() => setShowAppearanceModal(true)}
+            className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-purple-500 hover:text-purple-600 hover:bg-white transition-all"
+            title="外观定制"
+          >
+            <Shirt className="w-5 h-5" />
+          </button>
           <button
             onClick={() => setShowShareModal(true)}
             className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-pink-500 hover:text-pink-600 hover:bg-white transition-all"
@@ -242,6 +251,11 @@ export default function Home() {
         isOpen={showFriendCodeModal}
         onClose={() => setShowFriendCodeModal(false)}
         onViewPet={handleViewFriendPet}
+      />
+
+      <AppearanceModal
+        isOpen={showAppearanceModal}
+        onClose={() => setShowAppearanceModal(false)}
       />
     </div>
   )
