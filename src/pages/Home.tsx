@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy } from 'lucide-react'
+import { Settings, Trophy, PawPrint } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -12,7 +12,7 @@ import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { useTaskStore } from '@/store/useTaskStore'
-import { type EvolutionStage } from '@/utils/storage'
+import { PET_TYPE_INFO, type EvolutionStage } from '@/utils/storage'
 import type { Achievement } from '@/utils/achievements'
 
 export default function Home() {
@@ -22,16 +22,19 @@ export default function Home() {
   const [showNameModal, setShowNameModal] = useState(false)
   const [evolutionStage, setEvolutionStage] = useState<EvolutionStage | null>(null)
   const [unlockedAchievement, setUnlockedAchievement] = useState<Achievement | null>(null)
-  const { hunger, happiness, hasNamed, setOnEvolution } = usePetStore()
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
+  const pets = usePetStore((s) => s.pets)
+  const switchPet = usePetStore((s) => s.switchPet)
+  const { setOnEvolution } = usePetStore()
   const { setOnAchievementUnlock, unlockedAchievements } = useAchievementStore()
 
   useEffect(() => {
-    if (!hasNamed) {
+    if (!currentPet.hasNamed) {
       setShowNameModal(true)
     } else {
       setShowNameModal(false)
     }
-  }, [hasNamed])
+  }, [currentPet.hasNamed, currentPet.id])
 
   const handleEvolution = useCallback((stage: EvolutionStage) => {
     setEvolutionStage(stage)
@@ -55,7 +58,7 @@ export default function Home() {
     setTimeout(() => setActionMood(null), 1000)
   }
 
-  const isLowStatus = hunger < 30 || happiness < 30
+  const isLowStatus = currentPet.hunger < 30 || currentPet.happiness < 30
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center p-4 bg-gradient-to-br from-cream-50 via-peach-50 to-mint-50">
@@ -66,6 +69,18 @@ export default function Home() {
 
       <div className="relative w-full max-w-md">
         <div className="absolute -top-2 right-0 z-10 flex gap-2">
+          <button
+            onClick={() => navigate('/pets')}
+            className="relative p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-purple-500 hover:text-purple-600 hover:bg-white transition-all"
+            title="宠物管理"
+          >
+            <PawPrint className="w-5 h-5" />
+            {pets.length > 1 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-purple-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {pets.length}
+              </span>
+            )}
+          </button>
           <button
             onClick={() => navigate('/achievements')}
             className="relative p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-amber-500 hover:text-amber-600 hover:bg-white transition-all"
@@ -84,6 +99,25 @@ export default function Home() {
             <Settings className="w-5 h-5" />
           </button>
         </div>
+
+        {pets.length > 1 && (
+          <div className="flex justify-center gap-2 mb-4">
+            {pets.map((pet) => (
+              <button
+                key={pet.id}
+                onClick={() => switchPet(pet.id)}
+                className={`w-12 h-12 rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 ${
+                  pet.id === currentPet.id
+                    ? 'bg-white shadow-lg scale-110 ring-2 ring-purple-300'
+                    : 'bg-white/60 hover:bg-white/80 hover:scale-105'
+                }`}
+                title={pet.petName}
+              >
+                {PET_TYPE_INFO[pet.petType].emoji}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={`bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/50 transition-all duration-500 ${isLowStatus ? 'ring-2 ring-red-300/50' : ''}`}>
           <div className="mb-8">

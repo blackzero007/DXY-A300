@@ -1,3 +1,11 @@
+export type PetType = 'cat' | 'dog' | 'rabbit'
+
+export const PET_TYPE_INFO: Record<PetType, { name: string; emoji: string; defaultName: string }> = {
+  cat: { name: '猫咪', emoji: '🐱', defaultName: '小团子' },
+  dog: { name: '狗狗', emoji: '🐶', defaultName: '小旺财' },
+  rabbit: { name: '兔子', emoji: '🐰', defaultName: '小萝卜' },
+}
+
 export type EvolutionStage = 0 | 1 | 2 | 3
 
 export const STAGE_THRESHOLDS: { stage: EvolutionStage; requiredCount: number; name: string }[] = [
@@ -18,6 +26,8 @@ export function computeStage(totalActionCount: number): EvolutionStage {
 }
 
 export interface PetState {
+  id: string
+  petType: PetType
   hunger: number
   happiness: number
   lastUpdateTime: number
@@ -29,34 +39,75 @@ export interface PetState {
   totalPlayCount: number
 }
 
-const STORAGE_KEY = 'virtual-pet-state'
-
-const DEFAULT_STATE: PetState = {
-  hunger: 80,
-  happiness: 80,
-  lastUpdateTime: Date.now(),
-  petName: '小团子',
-  hungerAccum: 0,
-  happinessAccum: 0,
-  hasNamed: false,
-  totalFeedCount: 0,
-  totalPlayCount: 0,
+export interface MultiPetState {
+  pets: PetState[]
+  currentPetId: string
 }
 
-export function loadPetState(): PetState {
+const STORAGE_KEY = 'virtual-pet-state'
+
+function generatePetId(): string {
+  return `pet-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+}
+
+export function createDefaultPet(petType: PetType): PetState {
+  const info = PET_TYPE_INFO[petType]
+  return {
+    id: generatePetId(),
+    petType,
+    hunger: 80,
+    happiness: 80,
+    lastUpdateTime: Date.now(),
+    petName: info.defaultName,
+    hungerAccum: 0,
+    happinessAccum: 0,
+    hasNamed: false,
+    totalFeedCount: 0,
+    totalPlayCount: 0,
+  }
+}
+
+const DEFAULT_MULTI_PET_STATE: MultiPetState = (() => {
+  const defaultPet = createDefaultPet('cat')
+  return {
+    pets: [defaultPet],
+    currentPetId: defaultPet.id,
+  }
+})()
+
+export function loadPetState(): MultiPetState {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
     if (saved) {
-      const parsed = JSON.parse(saved) as PetState
-      return { ...DEFAULT_STATE, ...parsed }
+      const parsed = JSON.parse(saved)
+      if ('pets' in parsed && 'currentPetId' in parsed) {
+        const state = parsed as MultiPetState
+        state.pets = state.pets.map(pet => ({
+          ...createDefaultPet(pet.petType || 'cat'),
+          ...pet,
+        }))
+        if (state.pets.length === 0) {
+          return { ...DEFAULT_MULTI_PET_STATE }
+        }
+        if (!state.pets.find(p => p.id === state.currentPetId)) {
+          state.currentPetId = state.pets[0].id
+        }
+        return state
+      } else {
+        const legacyPet = { ...createDefaultPet('cat'), ...parsed } as PetState
+        return {
+          pets: [legacyPet],
+          currentPetId: legacyPet.id,
+        }
+      }
     }
   } catch {
     console.error('Failed to load pet state from localStorage')
   }
-  return { ...DEFAULT_STATE }
+  return { ...DEFAULT_MULTI_PET_STATE, pets: [{ ...DEFAULT_MULTI_PET_STATE.pets[0] }] }
 }
 
-export function savePetState(state: PetState): void {
+export function savePetState(state: MultiPetState): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
   } catch {
@@ -64,34 +115,35 @@ export function savePetState(state: PetState): void {
   }
 }
 
-export function calculateOfflineDecay(state: PetState): PetState {
+export function calculateOfflineDecay(state: MultiPetState): MultiPetState {
   const now = Date.now()
-  const elapsedSeconds = Math.floor((now - state.lastUpdateTime) / 1000)
+  const updatedPets = state.pets.map(pet => {
+    const elapsedSeconds = Math.floor((now - pet.lastUpdateTime) / 1000)
+    if (elapsedSeconds <= 0) {
+      return { ...pet, lastUpdateTime: now }
+    }
+    const currentHungerAccum = (pet.hungerAccum || 0) + elapsedSeconds
+    const currentHappinessAccum = (pet.happinessAccum || 0) + elapsedSeconds
+    const hungerDecay = Math.floor(currentHungerAccum / 30)
+    const happinessDecay = Math.floor(currentHappinessAccum / 20)
+    const newHunger = Math.max(0, pet.hunger - hungerDecay)
+    const newHappiness = Math.max(0, pet.happiness - happinessDecay)
+    const newHungerAccum = currentHungerAccum % 30
+    const newHappinessAccum = currentHappinessAccum % 20
+    return {
+      ...pet,
+      hunger: newHunger,
+      happiness: newHappiness,
+      hungerAccum: newHungerAccum,
+      happinessAccum: newHappinessAccum,
+      lastUpdateTime: now,
+    }
+  })
+  return { ...state, pets: updatedPets }
+}
 
-  if (elapsedSeconds <= 0) {
-    return { ...state, lastUpdateTime: now }
-  }
-
-  const currentHungerAccum = (state.hungerAccum || 0) + elapsedSeconds
-  const currentHappinessAccum = (state.happinessAccum || 0) + elapsedSeconds
-
-  const hungerDecay = Math.floor(currentHungerAccum / 30)
-  const happinessDecay = Math.floor(currentHappinessAccum / 20)
-
-  const newHunger = Math.max(0, state.hunger - hungerDecay)
-  const newHappiness = Math.max(0, state.happiness - happinessDecay)
-
-  const newHungerAccum = currentHungerAccum % 30
-  const newHappinessAccum = currentHappinessAccum % 20
-
-  return {
-    ...state,
-    hunger: newHunger,
-    happiness: newHappiness,
-    hungerAccum: newHungerAccum,
-    happinessAccum: newHappinessAccum,
-    lastUpdateTime: now,
-  }
+export function getCurrentPet(state: MultiPetState): PetState {
+  return state.pets.find(p => p.id === state.currentPetId) || state.pets[0]
 }
 
 export interface AchievementRecord {

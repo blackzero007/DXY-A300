@@ -8,7 +8,8 @@ interface StatusBarProps {
 }
 
 function StatusBarItem({ type, label, icon }: StatusBarProps) {
-  const value = usePetStore((state) => state[type])
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
+  const value = currentPet[type]
   const percentage = Math.max(0, Math.min(100, value))
 
   const getBarColor = () => {

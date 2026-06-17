@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit3, Trophy, ChevronRight } from 'lucide-react'
+import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { NameModal } from '@/components/NameModal'
-import { STAGE_THRESHOLDS } from '@/utils/storage'
+import { STAGE_THRESHOLDS, PET_TYPE_INFO } from '@/utils/storage'
 import { ACHIEVEMENTS } from '@/utils/achievements'
 
 export default function Settings() {
   const navigate = useNavigate()
-  const { petName, totalFeedCount, totalPlayCount } = usePetStore()
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
+  const pets = usePetStore((s) => s.pets)
+  const { petName, totalFeedCount, totalPlayCount, petType } = currentPet
   const { unlockedAchievements } = useAchievementStore()
   const [showNameModal, setShowNameModal] = useState(false)
   const totalActionCount = totalFeedCount + totalPlayCount
@@ -17,6 +19,7 @@ export default function Settings() {
   const currentStage = STAGE_THRESHOLDS[currentStageIdx]
   const nextStage = STAGE_THRESHOLDS[currentStageIdx + 1]
   const achievementProgress = `${unlockedAchievements.length}/${ACHIEVEMENTS.length}`
+  const typeInfo = PET_TYPE_INFO[petType]
 
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-cream-50 via-peach-50 to-mint-50">
@@ -38,13 +41,29 @@ export default function Settings() {
           </div>
 
           <div className="p-6 space-y-4">
+            <button
+              onClick={() => navigate('/pets')}
+              className="w-full p-4 bg-white/60 rounded-2xl flex items-center justify-between hover:bg-white/80 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center">
+                  <PawPrint className="w-5 h-5 text-purple-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-bold text-gray-800">我的宠物</p>
+                  <p className="text-xs text-gray-400">共 {pets.length} 只宠物</p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-gray-400" />
+            </button>
+
             <div className="flex items-center justify-between p-4 bg-white/60 rounded-2xl">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-peach-100 flex items-center justify-center">
-                  <span className="text-xl">🐱</span>
+                  <span className="text-xl">{typeInfo.emoji}</span>
                 </div>
                 <div>
-                  <p className="text-sm text-gray-500">宠物昵称</p>
+                  <p className="text-sm text-gray-500">当前宠物昵称</p>
                   <p className="font-bold text-gray-800">{petName}</p>
                 </div>
               </div>

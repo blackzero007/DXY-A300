@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { usePetStore } from '@/store/usePetStore'
+import { PET_TYPE_INFO } from '@/utils/storage'
 
 interface NameModalProps {
   isOpen: boolean
@@ -20,6 +21,8 @@ export function NameModal({
 }: NameModalProps) {
   const [name, setName] = useState(initialName)
   const setPetName = usePetStore((state) => state.setPetName)
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
+  const petEmoji = PET_TYPE_INFO[currentPet.petType].emoji
 
   useEffect(() => {
     if (isOpen) {
@@ -48,7 +51,7 @@ export function NameModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
       <div className="w-full max-w-sm bg-white/95 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/50">
         <div className="text-center mb-6">
-          <div className="text-5xl mb-4">🐱</div>
+          <div className="text-5xl mb-4">{petEmoji}</div>
           <h2 className="text-2xl font-bold text-gray-800 mb-2">{title}</h2>
           <p className="text-gray-500 text-sm">起一个可爱的名字吧~</p>
         </div>

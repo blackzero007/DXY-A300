@@ -1,5 +1,5 @@
 import { usePetStore } from '@/store/usePetStore'
-import { STAGE_THRESHOLDS, type EvolutionStage } from '@/utils/storage'
+import { STAGE_THRESHOLDS, PET_TYPE_INFO, type EvolutionStage, type PetType } from '@/utils/storage'
 
 type PetMood = 'happy' | 'normal' | 'hungry' | 'sad' | 'weak' | 'eating' | 'playing'
 
@@ -7,19 +7,31 @@ interface PetDisplayProps {
   actionMood?: 'eating' | 'playing' | null
 }
 
-const STAGE_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
-  0: {
-    happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚',
-  },
-  1: {
-    happy: '😺', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱',
-  },
-  2: {
-    happy: '😸', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱',
-  },
-  3: {
-    happy: '🦁', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '🐯', normal: '🐅',
-  },
+const CAT_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
+  1: { happy: '😺', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱' },
+  2: { happy: '😸', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱' },
+  3: { happy: '🦁', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '🐯', normal: '🐅' },
+}
+
+const DOG_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
+  1: { happy: '🐶', hungry: '🐕‍🦺', sad: '🐕', weak: '🐩', eating: '🦴', playing: '🐶', normal: '🐕' },
+  2: { happy: '🐕', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐶', normal: '🐕' },
+  3: { happy: '🐺', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐕', normal: '🐕' },
+}
+
+const RABBIT_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
+  1: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
+  2: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
+  3: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
+}
+
+const PET_EMOJI_MAP: Record<PetType, Record<EvolutionStage, Record<PetMood, string>>> = {
+  cat: CAT_EMOJI_MAP,
+  dog: DOG_EMOJI_MAP,
+  rabbit: RABBIT_EMOJI_MAP,
 }
 
 const STAGE_SIZE_MAP: Record<EvolutionStage, string> = {
@@ -37,7 +49,8 @@ function getMood(hunger: number, happiness: number): PetMood {
   return 'normal'
 }
 
-function getMoodText(mood: PetMood): string {
+function getMoodText(mood: PetMood, petType: PetType): string {
+  const typeInfo = PET_TYPE_INFO[petType]
   switch (mood) {
     case 'happy':
       return '开心~'
@@ -52,27 +65,26 @@ function getMoodText(mood: PetMood): string {
     case 'playing':
       return '好玩！'
     default:
-      return '喵~'
+      return petType === 'cat' ? '喵~' : petType === 'dog' ? '汪~' : '蹦~'
   }
 }
 
 export function PetDisplay({ actionMood }: PetDisplayProps) {
-  const { hunger, happiness, petName, totalFeedCount, totalPlayCount } = usePetStore()
-  const stage = usePetStore((s) => {
-    const total = s.totalFeedCount + s.totalPlayCount
-    let result: EvolutionStage = 0
-    for (const t of STAGE_THRESHOLDS) {
-      if (total >= t.requiredCount) result = t.stage
-    }
-    return result
-  })
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
+  const { hunger, happiness, petName, totalFeedCount, totalPlayCount, petType } = currentPet
+  const totalActionCount = totalFeedCount + totalPlayCount
+
+  let stage: EvolutionStage = 0
+  for (const t of STAGE_THRESHOLDS) {
+    if (totalActionCount >= t.requiredCount) stage = t.stage
+  }
+
   const baseMood = getMood(hunger, happiness)
   const currentMood = actionMood || baseMood
-  const emoji = STAGE_EMOJI_MAP[stage][currentMood]
-  const moodText = getMoodText(currentMood)
+  const emoji = PET_EMOJI_MAP[petType][stage][currentMood]
+  const moodText = getMoodText(currentMood, petType)
   const stageInfo = STAGE_THRESHOLDS[stage]
   const sizeClass = STAGE_SIZE_MAP[stage]
-  const totalActionCount = totalFeedCount + totalPlayCount
   const nextStage = STAGE_THRESHOLDS.find((t) => t.stage === stage + 1)
   const progressText = nextStage
     ? `距下一阶段还需 ${nextStage.requiredCount - totalActionCount} 次互动`

@@ -30,21 +30,21 @@ const CATEGORY_ICONS = {
 
 export default function Achievements() {
   const navigate = useNavigate()
-  const petState = usePetStore()
+  const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
   const achievementState = useAchievementStore()
 
   const checkState: AchievementCheckState = useMemo(
     () => ({
-      totalFeedCount: petState.totalFeedCount,
-      totalPlayCount: petState.totalPlayCount,
-      hunger: petState.hunger,
-      happiness: petState.happiness,
-      hasNamed: petState.hasNamed,
-      evolutionStage: computeStage(petState.totalFeedCount + petState.totalPlayCount),
+      totalFeedCount: currentPet.totalFeedCount,
+      totalPlayCount: currentPet.totalPlayCount,
+      hunger: currentPet.hunger,
+      happiness: currentPet.happiness,
+      hasNamed: currentPet.hasNamed,
+      evolutionStage: computeStage(currentPet.totalFeedCount + currentPet.totalPlayCount),
       consecutiveDays: achievementState.consecutiveDays,
       currentHour: new Date().getHours(),
     }),
-    [petState, achievementState.consecutiveDays]
+    [currentPet, achievementState.consecutiveDays]
   )
 
   const achievementsByCategory = useMemo(() => {
