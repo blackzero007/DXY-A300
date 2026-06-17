@@ -524,3 +524,34 @@ export function getAvailableDates(state: DiaryState): Date[] {
 export function getEventsByPetId(state: DiaryState, petId: string): DiaryEvent[] {
   return state.events.filter((event) => event.petId === petId)
 }
+
+export interface SoundSettings {
+  enabled: boolean
+}
+
+const SOUND_SETTINGS_KEY = 'virtual-pet-sound-settings'
+
+const DEFAULT_SOUND_SETTINGS: SoundSettings = {
+  enabled: true,
+}
+
+export function loadSoundSettings(): SoundSettings {
+  try {
+    const saved = localStorage.getItem(SOUND_SETTINGS_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as SoundSettings
+      return { ...DEFAULT_SOUND_SETTINGS, ...parsed }
+    }
+  } catch {
+    console.error('Failed to load sound settings from localStorage')
+  }
+  return { ...DEFAULT_SOUND_SETTINGS }
+}
+
+export function saveSoundSettings(settings: SoundSettings): void {
+  try {
+    localStorage.setItem(SOUND_SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    console.error('Failed to save sound settings to localStorage')
+  }
+}

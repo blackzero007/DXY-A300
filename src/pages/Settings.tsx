@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint } from 'lucide-react'
+import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint, Volume2, VolumeX } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { NameModal } from '@/components/NameModal'
 import { STAGE_THRESHOLDS, PET_TYPE_INFO } from '@/utils/storage'
 import { ACHIEVEMENTS } from '@/utils/achievements'
+import { isSoundEnabled, setSoundEnabled } from '@/utils/sound'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -14,7 +15,18 @@ export default function Settings() {
   const { petName, totalFeedCount, totalPlayCount, petType } = currentPet
   const { unlockedAchievements } = useAchievementStore()
   const [showNameModal, setShowNameModal] = useState(false)
+  const [soundOn, setSoundOn] = useState(isSoundEnabled())
   const totalActionCount = totalFeedCount + totalPlayCount
+
+  useEffect(() => {
+    setSoundOn(isSoundEnabled())
+  }, [])
+
+  const handleSoundToggle = () => {
+    const newValue = !soundOn
+    setSoundOn(newValue)
+    setSoundEnabled(newValue)
+  }
   const currentStageIdx = STAGE_THRESHOLDS.reduce((acc, t, i) => totalActionCount >= t.requiredCount ? i : acc, 0)
   const currentStage = STAGE_THRESHOLDS[currentStageIdx]
   const nextStage = STAGE_THRESHOLDS[currentStageIdx + 1]
@@ -125,6 +137,30 @@ export default function Settings() {
               </div>
               <ChevronRight className="w-5 h-5 text-gray-400" />
             </button>
+
+            <div className="flex items-center justify-between p-4 bg-white/60 rounded-2xl">
+              <div className="flex items-center gap-3">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${soundOn ? 'bg-mint-100' : 'bg-gray-100'}`}>
+                  {soundOn ? (
+                    <Volume2 className="w-5 h-5 text-mint-500" />
+                  ) : (
+                    <VolumeX className="w-5 h-5 text-gray-400" />
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-gray-800">音效</p>
+                  <p className="text-xs text-gray-400">{soundOn ? '已开启' : '已关闭'}</p>
+                </div>
+              </div>
+              <button
+                onClick={handleSoundToggle}
+                className={`relative w-14 h-7 rounded-full transition-colors duration-300 ${soundOn ? 'bg-mint-400' : 'bg-gray-300'}`}
+              >
+                <div
+                  className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${soundOn ? 'translate-x-8' : 'translate-x-1'}`}
+                />
+              </button>
+            </div>
 
             <div className="p-4 bg-white/60 rounded-2xl">
               <div className="flex items-center gap-3 mb-3">

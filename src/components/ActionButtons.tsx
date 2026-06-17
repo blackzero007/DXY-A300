@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import { Cookie, Gamepad2, ChevronDown, X } from 'lucide-react'
 import { usePetStore, FOOD_INFO, PLAY_INFO, type FoodType, type PlayType } from '@/store/usePetStore'
 import type { ActionMood } from '@/components/PetDisplay'
+import { playChewSound, playBellSound, playTeaserSound } from '@/utils/sound'
 
 const COOLDOWN_MS = 3000
 
@@ -103,6 +104,7 @@ export function ActionButtons({ onAction }: ActionButtonsProps) {
     closeAllMenus()
     feed(foodType)
     onAction(FOOD_ACTION_MOOD_MAP[foodType])
+    playChewSound()
     startCooldown('feed', setFeedCooldown, setFeedCooldownLeft, feedTimerRef, feedIntervalRef, feedCooldownStartRef)
   }
 
@@ -111,6 +113,11 @@ export function ActionButtons({ onAction }: ActionButtonsProps) {
     closeAllMenus()
     play(playType)
     onAction(PLAY_ACTION_MOOD_MAP[playType])
+    if (playType === 'wand') {
+      playTeaserSound()
+    } else {
+      playBellSound()
+    }
     startCooldown('play', setPlayCooldown, setPlayCooldownLeft, playTimerRef, playIntervalRef, playCooldownStartRef)
   }
 

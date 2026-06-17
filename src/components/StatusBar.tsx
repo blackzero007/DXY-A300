@@ -1,6 +1,7 @@
 import { Heart, Cookie } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { usePetStore, type StatusChange } from '@/store/usePetStore'
+import { playWhimperSound } from '@/utils/sound'
 
 interface StatusBarProps {
   type: 'hunger' | 'happiness'
@@ -82,6 +83,8 @@ function StatusBarItem({ type, label, icon }: StatusBarProps) {
     if (now - lastTime < NOTIFICATION_COOLDOWN) return
 
     lastNotificationTime.current[currentPet.id + '_' + type] = now
+
+    playWhimperSound()
 
     if ('Notification' in window) {
       if (Notification.permission === 'granted') {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trophy, X } from 'lucide-react'
 import { type Achievement, RARITY_COLORS, RARITY_NAMES } from '@/utils/achievements'
+import { playCelebrationSound } from '@/utils/sound'
 
 interface AchievementNotificationProps {
   achievement: Achievement | null
@@ -36,6 +37,7 @@ export function AchievementNotification({ achievement, onComplete }: Achievement
       const colors = PARTICLE_COLORS[achievement.rarity]
       setParticles(generateParticles(20, colors))
       setPhase('appear')
+      playCelebrationSound()
       const t1 = setTimeout(() => setPhase('show'), 300)
       const t2 = setTimeout(() => setPhase('fade'), 3000)
       const t3 = setTimeout(onComplete, 3800)

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { STAGE_THRESHOLDS, type EvolutionStage } from '@/utils/storage'
+import { playCelebrationSound } from '@/utils/sound'
 
 interface EvolutionCelebrationProps {
   stage: EvolutionStage
@@ -40,6 +41,7 @@ export function EvolutionCelebration({ stage, onComplete }: EvolutionCelebration
   const [phase, setPhase] = useState<'appear' | 'celebrate' | 'fade'>('appear')
 
   useEffect(() => {
+    playCelebrationSound()
     const t1 = setTimeout(() => setPhase('celebrate'), 100)
     const t2 = setTimeout(() => setPhase('fade'), 3500)
     const t3 = setTimeout(onComplete, 4500)
