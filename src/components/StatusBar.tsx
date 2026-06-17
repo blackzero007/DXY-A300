@@ -2,6 +2,7 @@ import { Heart, Cookie } from 'lucide-react'
 import { useState, useEffect, useRef } from 'react'
 import { usePetStore, type StatusChange } from '@/store/usePetStore'
 import { playWhimperSound } from '@/utils/sound'
+import { canTriggerAlert } from '@/utils/notification'
 
 interface StatusBarProps {
   type: 'hunger' | 'happiness'
@@ -15,8 +16,7 @@ interface FloatNumber {
   timestamp: number
 }
 
-const NOTIFICATION_THRESHOLD = 20
-const NOTIFICATION_COOLDOWN = 60000
+const STATUS_CRITICAL_THRESHOLD = 30
 
 function StatusBarItem({ type, label, icon }: StatusBarProps) {
   const currentPet = usePetStore((s) => s.pets.find(p => p.id === s.currentPetId) || s.pets[0])
@@ -25,10 +25,10 @@ function StatusBarItem({ type, label, icon }: StatusBarProps) {
 
   const value = currentPet[type]
   const percentage = Math.max(0, Math.min(100, value))
-  const isCritical = percentage < NOTIFICATION_THRESHOLD
+  const isCritical = percentage < STATUS_CRITICAL_THRESHOLD
   const [bumpAnimation, setBumpAnimation] = useState<'green' | 'red' | null>(null)
   const [floatNumbers, setFloatNumbers] = useState<FloatNumber[]>([])
-  const lastNotificationTime = useRef<Record<string, number>>({})
+  const lastSoundTime = useRef<Record<string, number>>({})
   const processedChanges = useRef<Set<string>>(new Set())
 
   useEffect(() => {
@@ -77,27 +77,16 @@ function StatusBarItem({ type, label, icon }: StatusBarProps) {
 
   useEffect(() => {
     if (!isCritical) return
+    if (!canTriggerAlert()) return
 
     const now = Date.now()
-    const lastTime = lastNotificationTime.current[currentPet.id + '_' + type] || 0
-    if (now - lastTime < NOTIFICATION_COOLDOWN) return
+    const lastTime = lastSoundTime.current[currentPet.id + '_' + type] || 0
+    const soundCooldown = 60000
+    if (now - lastTime < soundCooldown) return
 
-    lastNotificationTime.current[currentPet.id + '_' + type] = now
-
+    lastSoundTime.current[currentPet.id + '_' + type] = now
     playWhimperSound()
-
-    if ('Notification' in window) {
-      if (Notification.permission === 'granted') {
-        showNotification(type, percentage, currentPet.petName)
-      } else if (Notification.permission !== 'denied') {
-        Notification.requestPermission().then(permission => {
-          if (permission === 'granted') {
-            showNotification(type, percentage, currentPet.petName)
-          }
-        })
-      }
-    }
-  }, [isCritical, percentage, currentPet.id, currentPet.petName, type])
+  }, [isCritical, currentPet.id, type])
 
   const getBarColor = () => {
     if (isCritical) return ''
@@ -173,23 +162,6 @@ function StatusBarItem({ type, label, icon }: StatusBarProps) {
       </div>
     </div>
   )
-}
-
-function showNotification(type: 'hunger' | 'happiness', percentage: number, petName: string) {
-  const statusName = type === 'hunger' ? '饱食度' : '快乐度'
-  const emoji = type === 'hunger' ? '🍖' : '💕'
-  const action = type === 'hunger' ? '喂食' : '玩耍'
-
-  try {
-    new Notification(`${petName}需要你的照顾！${emoji}`, {
-      body: `${statusName}已降至 ${Math.round(percentage)}%，快来${action}吧~`,
-      icon: '/favicon.svg',
-      tag: `pet-${type}-low`,
-      requireInteraction: false,
-    })
-  } catch {
-    console.warn('无法发送浏览器通知')
-  }
 }
 
 export function StatusBar() {

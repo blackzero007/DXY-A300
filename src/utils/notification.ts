@@ -48,7 +48,7 @@ function parseTimeToMinutes(timeStr: string): number {
   return hours * 60 + minutes
 }
 
-function isInDndPeriod(settings: NotificationSettings): boolean {
+function checkDndWithSettings(settings: NotificationSettings): boolean {
   if (!settings.dndEnabled) {
     return false
   }
@@ -62,6 +62,18 @@ function isInDndPeriod(settings: NotificationSettings): boolean {
   } else {
     return currentMinutes >= startMinutes || currentMinutes <= endMinutes
   }
+}
+
+export function isInDndPeriod(): boolean {
+  const settings = loadNotificationSettings()
+  return checkDndWithSettings(settings)
+}
+
+export function canTriggerAlert(): boolean {
+  const settings = loadNotificationSettings()
+  if (!settings.enabled) return false
+  if (checkDndWithSettings(settings)) return false
+  return true
 }
 
 function canSendNotification(type: 'hunger' | 'happiness'): { canSend: boolean; settings: NotificationSettings } {
@@ -79,7 +91,7 @@ function canSendNotification(type: 'hunger' | 'happiness'): { canSend: boolean; 
     return { canSend: false, settings }
   }
 
-  if (isInDndPeriod(settings)) {
+  if (checkDndWithSettings(settings)) {
     return { canSend: false, settings }
   }
 
