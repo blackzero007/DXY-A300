@@ -38,6 +38,49 @@ const _initialPetState = (() => {
   const loaded = loadPetState()
   const withDecay = calculateOfflineDecay(loaded)
   savePetState(withDecay)
+
+  const now = Date.now()
+  loaded.pets.forEach(loadedPet => {
+    const updatedPet = withDecay.pets.find(p => p.id === loadedPet.id)
+    if (!updatedPet) return
+
+    const elapsedSeconds = Math.floor((now - loadedPet.lastUpdateTime) / 1000)
+    if (elapsedSeconds > 60) {
+      const hungerChange = updatedPet.hunger - loadedPet.hunger
+      const happinessChange = updatedPet.happiness - loadedPet.happiness
+
+      if (hungerChange !== 0 || happinessChange !== 0) {
+        const hours = Math.floor(elapsedSeconds / 3600)
+        const minutes = Math.floor((elapsedSeconds % 3600) / 60)
+        let timeAgo = ''
+        if (hours > 0) {
+          timeAgo += `${hours}小时`
+        }
+        if (minutes > 0) {
+          timeAgo += `${minutes}分钟`
+        }
+        if (!timeAgo) {
+          timeAgo += `${elapsedSeconds}秒`
+        }
+
+        useDiaryStore.getState().recordEvent(
+          loadedPet.id,
+          'offline_return',
+          `离线${timeAgo}后归来`,
+          {
+            hungerBefore: loadedPet.hunger,
+            hungerAfter: updatedPet.hunger,
+            hungerChange,
+            happinessBefore: loadedPet.happiness,
+            happinessAfter: updatedPet.happiness,
+            happinessChange,
+            elapsedSeconds,
+          }
+        )
+      }
+    }
+  })
+
   return withDecay
 })()
 
@@ -68,49 +111,6 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (get()._initialized) return
     const loaded = loadPetState()
     const withDecay = calculateOfflineDecay(loaded)
-
-    const now = Date.now()
-    loaded.pets.forEach(loadedPet => {
-      const updatedPet = withDecay.pets.find(p => p.id === loadedPet.id)
-      if (!updatedPet) return
-
-      const elapsedSeconds = Math.floor((now - loadedPet.lastUpdateTime) / 1000)
-      if (elapsedSeconds > 60) {
-        const hungerChange = updatedPet.hunger - loadedPet.hunger
-        const happinessChange = updatedPet.happiness - loadedPet.happiness
-
-        if (hungerChange !== 0 || happinessChange !== 0) {
-          const hours = Math.floor(elapsedSeconds / 3600)
-          const minutes = Math.floor((elapsedSeconds % 3600) / 60)
-          let timeAgo = ''
-          if (hours > 0) {
-            timeAgo += `${hours}小时`
-          }
-          if (minutes > 0) {
-            timeAgo += `${minutes}分钟`
-          }
-          if (!timeAgo) {
-            timeAgo += `${elapsedSeconds}秒`
-          }
-
-          useDiaryStore.getState().recordEvent(
-            loadedPet.id,
-            'offline_return',
-            `离线${timeAgo}后归来`,
-            {
-              hungerBefore: loadedPet.hunger,
-              hungerAfter: updatedPet.hunger,
-              hungerChange,
-              happinessBefore: loadedPet.happiness,
-              happinessAfter: updatedPet.happiness,
-              happinessChange,
-              elapsedSeconds,
-            }
-          )
-        }
-      }
-    })
-
     set({ ...withDecay, _initialized: true })
     savePetState(withDecay)
   },
