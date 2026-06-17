@@ -555,3 +555,74 @@ export function saveSoundSettings(settings: SoundSettings): void {
     console.error('Failed to save sound settings to localStorage')
   }
 }
+
+export interface NotificationSettings {
+  enabled: boolean
+  dndEnabled: boolean
+  dndStart: string
+  dndEnd: string
+  intervalMinutes: number
+}
+
+export interface NotificationState {
+  lastHungerNotify: number
+  lastHappinessNotify: number
+}
+
+const NOTIFICATION_SETTINGS_KEY = 'virtual-pet-notification-settings'
+const NOTIFICATION_STATE_KEY = 'virtual-pet-notification-state'
+
+const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
+  enabled: false,
+  dndEnabled: false,
+  dndStart: '22:00',
+  dndEnd: '08:00',
+  intervalMinutes: 30,
+}
+
+const DEFAULT_NOTIFICATION_STATE: NotificationState = {
+  lastHungerNotify: 0,
+  lastHappinessNotify: 0,
+}
+
+export function loadNotificationSettings(): NotificationSettings {
+  try {
+    const saved = localStorage.getItem(NOTIFICATION_SETTINGS_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as NotificationSettings
+      return { ...DEFAULT_NOTIFICATION_SETTINGS, ...parsed }
+    }
+  } catch {
+    console.error('Failed to load notification settings from localStorage')
+  }
+  return { ...DEFAULT_NOTIFICATION_SETTINGS }
+}
+
+export function saveNotificationSettings(settings: NotificationSettings): void {
+  try {
+    localStorage.setItem(NOTIFICATION_SETTINGS_KEY, JSON.stringify(settings))
+  } catch {
+    console.error('Failed to save notification settings to localStorage')
+  }
+}
+
+export function loadNotificationState(): NotificationState {
+  try {
+    const saved = localStorage.getItem(NOTIFICATION_STATE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as NotificationState
+      return { ...DEFAULT_NOTIFICATION_STATE, ...parsed }
+    }
+  } catch {
+    console.error('Failed to load notification state from localStorage')
+  }
+  return { ...DEFAULT_NOTIFICATION_STATE }
+}
+
+export function saveNotificationState(state: NotificationState): void {
+  try {
+    localStorage.setItem(NOTIFICATION_STATE_KEY, JSON.stringify(state))
+  } catch {
+    console.error('Failed to save notification state to localStorage')
+  }
+}

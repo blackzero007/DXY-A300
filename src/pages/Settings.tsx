@@ -1,12 +1,21 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint, Volume2, VolumeX } from 'lucide-react'
+import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint, Volume2, VolumeX, Bell, BellOff, Clock, Timer } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { NameModal } from '@/components/NameModal'
-import { STAGE_THRESHOLDS, PET_TYPE_INFO } from '@/utils/storage'
+import { STAGE_THRESHOLDS, PET_TYPE_INFO, type NotificationSettings } from '@/utils/storage'
 import { ACHIEVEMENTS } from '@/utils/achievements'
 import { isSoundEnabled, setSoundEnabled } from '@/utils/sound'
+import {
+  isNotificationSupported,
+  requestNotificationPermission,
+  getNotificationPermission,
+  getNotificationSettings,
+  updateNotificationSettings,
+  INTERVAL_OPTIONS,
+  DND_TIME_OPTIONS,
+} from '@/utils/notification'
 
 export default function Settings() {
   const navigate = useNavigate()
@@ -16,11 +25,54 @@ export default function Settings() {
   const { unlockedAchievements } = useAchievementStore()
   const [showNameModal, setShowNameModal] = useState(false)
   const [soundOn, setSoundOn] = useState(isSoundEnabled())
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(getNotificationSettings())
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>('default')
   const totalActionCount = totalFeedCount + totalPlayCount
 
   useEffect(() => {
     setSoundOn(isSoundEnabled())
   }, [])
+
+  useEffect(() => {
+    if (isNotificationSupported()) {
+      setNotificationPermission(getNotificationPermission())
+    }
+  }, [])
+
+  const handleNotificationToggle = async () => {
+    if (!isNotificationSupported()) return
+
+    const newValue = !notificationSettings.enabled
+    if (newValue && getNotificationPermission() !== 'granted') {
+      const permission = await requestNotificationPermission()
+      setNotificationPermission(permission)
+      if (permission !== 'granted') {
+        return
+      }
+    }
+    const updated = updateNotificationSettings({ enabled: newValue })
+    setNotificationSettings(updated)
+  }
+
+  const handleDndToggle = () => {
+    const updated = updateNotificationSettings({ dndEnabled: !notificationSettings.dndEnabled })
+    setNotificationSettings(updated)
+  }
+
+  const handleDndStartChange = (value: string) => {
+    const updated = updateNotificationSettings({ dndStart: value })
+    setNotificationSettings(updated)
+  }
+
+  const handleDndEndChange = (value: string) => {
+    const updated = updateNotificationSettings({ dndEnd: value })
+    setNotificationSettings(updated)
+  }
+
+  const handleIntervalChange = (value: number) => {
+    const updated = updateNotificationSettings({ intervalMinutes: value })
+    setNotificationSettings(updated)
+  }
 
   const handleSoundToggle = () => {
     const newValue = !soundOn
@@ -160,6 +212,138 @@ export default function Settings() {
                   className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${soundOn ? 'translate-x-8' : 'translate-x-1'}`}
                 />
               </button>
+            </div>
+
+            <div className="p-4 bg-white/60 rounded-2xl space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${notificationSettings.enabled ? 'bg-blue-100' : 'bg-gray-100'}`}>
+                    {notificationSettings.enabled ? (
+                      <Bell className="w-5 h-5 text-blue-500" />
+                    ) : (
+                      <BellOff className="w-5 h-5 text-gray-400" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-gray-800">桌面提醒</p>
+                    <p className="text-xs text-gray-400">
+                      {!isNotificationSupported()
+                        ? '浏览器不支持'
+                        : notificationPermission === 'denied'
+                        ? '已被浏览器禁止'
+                        : notificationSettings.enabled
+                        ? `低于30%时提醒（间隔${notificationSettings.intervalMinutes}分钟）`
+                        : '已关闭'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleNotificationToggle}
+                  disabled={!isNotificationSupported() || notificationPermission === 'denied'}
+                  className={`relative w-14 h-7 rounded-full transition-colors duration-300 ${
+                    notificationSettings.enabled ? 'bg-blue-400' : 'bg-gray-300'
+                  } ${(!isNotificationSupported() || notificationPermission === 'denied') ? 'opacity-50 cursor-not-allowed' : ''}`}
+                >
+                  <div
+                    className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${
+                      notificationSettings.enabled ? 'translate-x-8' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              {notificationSettings.enabled && isNotificationSupported() && notificationPermission === 'granted' && (
+                <>
+                  <div className="pt-2 border-t border-gray-100">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-indigo-100 flex items-center justify-center">
+                          <Clock className="w-5 h-5 text-indigo-500" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-gray-800">免打扰时段</p>
+                          <p className="text-xs text-gray-400">
+                            {notificationSettings.dndEnabled
+                              ? `${notificationSettings.dndStart} ~ ${notificationSettings.dndEnd}`
+                              : '已关闭'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        onClick={handleDndToggle}
+                        className={`relative w-14 h-7 rounded-full transition-colors duration-300 ${
+                          notificationSettings.dndEnabled ? 'bg-indigo-400' : 'bg-gray-300'
+                        }`}
+                      >
+                        <div
+                          className={`absolute top-1 w-5 h-5 bg-white rounded-full shadow-md transition-transform duration-300 ${
+                            notificationSettings.dndEnabled ? 'translate-x-8' : 'translate-x-1'
+                          }`}
+                        />
+                      </button>
+                    </div>
+
+                    {notificationSettings.dndEnabled && (
+                      <div className="flex items-center gap-3 ml-[52px]">
+                        <div className="flex-1">
+                          <label className="text-xs text-gray-500 mb-1 block">开始时间</label>
+                          <select
+                            value={notificationSettings.dndStart}
+                            onChange={(e) => handleDndStartChange(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-indigo-400 focus:outline-none text-sm text-gray-700 bg-white"
+                          >
+                            {DND_TIME_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <span className="text-gray-400 text-sm pt-5">至</span>
+                        <div className="flex-1">
+                          <label className="text-xs text-gray-500 mb-1 block">结束时间</label>
+                          <select
+                            value={notificationSettings.dndEnd}
+                            onChange={(e) => handleDndEndChange(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-indigo-400 focus:outline-none text-sm text-gray-700 bg-white"
+                          >
+                            {DND_TIME_OPTIONS.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="pt-2 border-t border-gray-100">
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
+                        <Timer className="w-5 h-5 text-amber-500" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-bold text-gray-800">提醒间隔</p>
+                        <p className="text-xs text-gray-400">避免频繁打扰</p>
+                      </div>
+                    </div>
+                    <div className="ml-[52px]">
+                      <select
+                        value={notificationSettings.intervalMinutes}
+                        onChange={(e) => handleIntervalChange(Number(e.target.value))}
+                        className="w-full px-3 py-2 rounded-xl border border-gray-200 focus:border-amber-400 focus:outline-none text-sm text-gray-700 bg-white"
+                      >
+                        {INTERVAL_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             <div className="p-4 bg-white/60 rounded-2xl">

@@ -5,18 +5,26 @@ import Achievements from "@/pages/Achievements";
 import PetSelect from "@/pages/PetSelect";
 import Diary from "@/pages/Diary";
 import FriendPet from "@/pages/FriendPet";
+import { usePetDecay } from "@/hooks/usePetDecay";
+
+function AppContent() {
+  usePetDecay();
+  return (
+    <Routes>
+      <Route path="/" element={<Home />} />
+      <Route path="/settings" element={<Settings />} />
+      <Route path="/achievements" element={<Achievements />} />
+      <Route path="/pets" element={<PetSelect />} />
+      <Route path="/diary" element={<Diary />} />
+      <Route path="/friend" element={<FriendPet />} />
+    </Routes>
+  );
+}
 
 export default function App() {
   return (
     <Router>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/settings" element={<Settings />} />
-        <Route path="/achievements" element={<Achievements />} />
-        <Route path="/pets" element={<PetSelect />} />
-        <Route path="/diary" element={<Diary />} />
-        <Route path="/friend" element={<FriendPet />} />
-      </Routes>
+      <AppContent />
     </Router>
   );
 }

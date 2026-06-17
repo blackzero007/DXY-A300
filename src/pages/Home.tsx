@@ -13,7 +13,6 @@ import { DailyTasks } from '@/components/DailyTasks'
 import { CatchFoodGame } from '@/components/CatchFoodGame'
 import { MemoryCardGame } from '@/components/MemoryCardGame'
 import { AppearanceModal } from '@/components/AppearanceModal'
-import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { useDiaryStore } from '@/store/useDiaryStore'
@@ -22,7 +21,6 @@ import type { Achievement } from '@/utils/achievements'
 import type { SharePetData } from '@/utils/share'
 
 export default function Home() {
-  usePetDecay()
   const navigate = useNavigate()
   const [actionMood, setActionMood] = useState<ActionMood | null>(null)
   const [showNameModal, setShowNameModal] = useState(false)
