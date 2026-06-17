@@ -160,3 +160,164 @@ body {
     transform: scale(0.5);
   }
 }
+
+.mood-happy {
+  animation: moodHappy 2s ease-in-out infinite;
+}
+
+@keyframes moodHappy {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) scale(1.03) rotate(-3deg);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.05) rotate(0deg);
+  }
+  75% {
+    transform: translateY(-10px) scale(1.03) rotate(3deg);
+  }
+}
+
+.mood-hungry {
+  animation: moodHungry 1.2s ease-in-out infinite;
+}
+
+@keyframes moodHungry {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+.mood-sad {
+  animation: moodSad 4s ease-in-out infinite;
+}
+
+@keyframes moodSad {
+  0%, 100% {
+    transform: translateY(3px) scale(0.98) rotate(0deg);
+  }
+  50% {
+    transform: translateY(6px) scale(0.97) rotate(-1deg);
+  }
+}
+
+.mood-weak {
+  animation: moodWeak 5s ease-in-out infinite;
+  filter: saturate(0.6);
+}
+
+@keyframes moodWeak {
+  0%, 100% {
+    transform: translateY(5px) scale(0.95);
+    opacity: 0.85;
+  }
+  50% {
+    transform: translateY(8px) scale(0.94);
+    opacity: 0.75;
+  }
+}
+
+.mood-eating {
+  animation: moodEating 0.4s ease-in-out infinite;
+}
+
+@keyframes moodEating {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(2deg);
+  }
+}
+
+.mood-playing {
+  animation: moodPlaying 0.6s ease-in-out infinite;
+}
+
+@keyframes moodPlaying {
+  0%, 100% {
+    transform: translateY(0) rotate(-5deg);
+  }
+  50% {
+    transform: translateY(-15px) rotate(5deg);
+  }
+}
+
+.mood-excited {
+  animation: moodExcited 0.5s ease-in-out infinite;
+}
+
+@keyframes moodExcited {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-18px) scale(1.08) rotate(-5deg);
+  }
+  40% {
+    transform: translateY(-5px) scale(1.05) rotate(3deg);
+  }
+  60% {
+    transform: translateY(-20px) scale(1.1) rotate(-3deg);
+  }
+  80% {
+    transform: translateY(-8px) scale(1.06) rotate(5deg);
+  }
+}
+
+.mood-bored {
+  animation: moodBored 6s ease-in-out infinite;
+}
+
+@keyframes moodBored {
+  0%, 100% {
+    transform: translateY(2px) scale(1) rotate(0deg);
+  }
+  25% {
+    transform: translateY(0) scale(0.99) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(4px) scale(0.98) rotate(1deg);
+  }
+  75% {
+    transform: translateY(1px) scale(0.99) rotate(-0.5deg);
+  }
+}
+
+.mood-sick {
+  animation: moodSick 3s ease-in-out infinite;
+  filter: saturate(0.5) hue-rotate(-10deg);
+}
+
+@keyframes moodSick {
+  0%, 100% {
+    transform: translateY(8px) scale(0.96) rotate(0deg);
+  }
+  33% {
+    transform: translateY(10px) scale(0.95) rotate(-2deg);
+  }
+  66% {
+    transform: translateY(6px) scale(0.97) rotate(2deg);
+  }
+}
+
+.mood-sleepy {
+  animation: moodSleepy 4s ease-in-out infinite;
+  filter: saturate(0.8);
+}
+
+@keyframes moodSleepy {
+  0%, 100% {
+    transform: translateY(4px) scale(0.98) rotate(0deg);
+    opacity: 0.95;
+  }
+  50% {
+    transform: translateY(8px) scale(0.97) rotate(-1deg);
+    opacity: 0.8;
+  }
+}

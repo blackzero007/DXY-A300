@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react'
 import { usePetStore } from '@/store/usePetStore'
 import {
   STAGE_THRESHOLDS,
@@ -9,7 +10,7 @@ import {
   type Accessory,
 } from '@/utils/storage'
 
-type PetMood = 'happy' | 'normal' | 'hungry' | 'sad' | 'weak' | 'eating' | 'playing'
+type PetMood = 'happy' | 'normal' | 'hungry' | 'sad' | 'weak' | 'eating' | 'playing' | 'excited' | 'bored' | 'sick' | 'sleepy'
 
 interface PetDisplayProps {
   actionMood?: 'eating' | 'playing' | null
@@ -18,24 +19,24 @@ interface PetDisplayProps {
 }
 
 const CAT_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
-  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
-  1: { happy: '😺', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱' },
-  2: { happy: '😸', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱' },
-  3: { happy: '🦁', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '🐯', normal: '🐅' },
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚', excited: '🥚', bored: '🥚', sick: '🥚', sleepy: '🥚' },
+  1: { happy: '😺', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱', excited: '😹', bored: '🙈', sick: '🤒', sleepy: '😴' },
+  2: { happy: '😸', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '😺', normal: '🐱', excited: '😹', bored: '🙈', sick: '🤒', sleepy: '😴' },
+  3: { happy: '🦁', hungry: '😿', sad: '😾', weak: '🙀', eating: '😻', playing: '🐯', normal: '🐅', excited: '🤩', bored: '😑', sick: '🤢', sleepy: '😪' },
 }
 
 const DOG_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
-  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
-  1: { happy: '🐶', hungry: '🐕‍🦺', sad: '🐕', weak: '🐩', eating: '🦴', playing: '🐶', normal: '🐕' },
-  2: { happy: '🐕', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐶', normal: '🐕' },
-  3: { happy: '🐺', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐕', normal: '🐕' },
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚', excited: '🥚', bored: '🥚', sick: '🥚', sleepy: '🥚' },
+  1: { happy: '🐶', hungry: '🐕‍🦺', sad: '🐕', weak: '🐩', eating: '🦴', playing: '🐶', normal: '🐕', excited: '🐕', bored: '😒', sick: '🤒', sleepy: '😴' },
+  2: { happy: '🐕', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐶', normal: '🐕', excited: '🐩', bored: '😒', sick: '🤒', sleepy: '😴' },
+  3: { happy: '🐺', hungry: '🐕‍🦺', sad: '🐩', weak: '🦮', eating: '🦴', playing: '🐕', normal: '🐕', excited: '🦊', bored: '😑', sick: '🤢', sleepy: '😪' },
 }
 
 const RABBIT_EMOJI_MAP: Record<EvolutionStage, Record<PetMood, string>> = {
-  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚' },
-  1: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
-  2: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
-  3: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇' },
+  0: { happy: '🥚', normal: '🥚', hungry: '🥚', sad: '🥚', weak: '🥚', eating: '🥚', playing: '🥚', excited: '🥚', bored: '🥚', sick: '🥚', sleepy: '🥚' },
+  1: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇', excited: '🐰', bored: '🐇', sick: '🤒', sleepy: '😴' },
+  2: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇', excited: '🐰', bored: '🐇', sick: '🤒', sleepy: '😴' },
+  3: { happy: '🐰', hungry: '🐇', sad: '🐰', weak: '🐇', eating: '🥕', playing: '🐰', normal: '🐇', excited: '🐇', bored: '🐇', sick: '🤢', sleepy: '😪' },
 }
 
 const PET_EMOJI_MAP: Record<PetType, Record<EvolutionStage, Record<PetMood, string>>> = {
@@ -51,11 +52,30 @@ const STAGE_SIZE_MAP: Record<EvolutionStage, string> = {
   3: 'text-9xl md:text-[10rem]',
 }
 
+const MOOD_ANIMATION_MAP: Record<PetMood, string> = {
+  happy: 'mood-happy',
+  normal: 'pet-breathe',
+  hungry: 'mood-hungry',
+  sad: 'mood-sad',
+  weak: 'mood-weak',
+  eating: 'mood-eating',
+  playing: 'mood-playing',
+  excited: 'mood-excited',
+  bored: 'mood-bored',
+  sick: 'mood-sick',
+  sleepy: 'mood-sleepy',
+}
+
 function getMood(hunger: number, happiness: number): PetMood {
+  if (hunger >= 90 && happiness >= 90) return 'excited'
   if (hunger >= 70 && happiness >= 70) return 'happy'
+  if (hunger < 20 && happiness < 20) return 'sick'
   if (hunger < 30 && happiness < 30) return 'weak'
   if (hunger < 30) return 'hungry'
   if (happiness < 30) return 'sad'
+  const currentHour = new Date().getHours()
+  if ((currentHour >= 23 || currentHour < 6) && happiness < 60) return 'sleepy'
+  if (hunger >= 50 && hunger <= 65 && happiness >= 40 && happiness <= 55) return 'bored'
   return 'normal'
 }
 
@@ -66,13 +86,21 @@ function getMoodText(mood: PetMood, petType: PetType): string {
     case 'hungry':
       return '好饿...'
     case 'sad':
-      return '好无聊...'
+      return '好难过...'
     case 'weak':
       return '没力气了...'
     case 'eating':
       return '好吃！'
     case 'playing':
       return '好玩！'
+    case 'excited':
+      return '超兴奋！'
+    case 'bored':
+      return '好无聊呀...'
+    case 'sick':
+      return '好像生病了...'
+    case 'sleepy':
+      return '好困，想睡觉...'
     default:
       return petType === 'cat' ? '喵~' : petType === 'dog' ? '汪~' : '蹦~'
   }
@@ -93,8 +121,26 @@ export function PetDisplay({ actionMood, previewSkinColor, previewAccessory }: P
 
   const baseMood = getMood(hunger, happiness)
   const currentMood = actionMood || baseMood
-  const emoji = PET_EMOJI_MAP[petType][stage][currentMood]
-  const moodText = getMoodText(currentMood, petType)
+
+  const [displayMood, setDisplayMood] = useState<PetMood>(currentMood)
+  const [isTransitioning, setIsTransitioning] = useState(false)
+  const prevMoodRef = useRef<PetMood>(currentMood)
+
+  useEffect(() => {
+    if (prevMoodRef.current !== currentMood) {
+      setIsTransitioning(true)
+      const timer = setTimeout(() => {
+        setDisplayMood(currentMood)
+        prevMoodRef.current = currentMood
+        setTimeout(() => setIsTransitioning(false), 50)
+      }, 300)
+      return () => clearTimeout(timer)
+    }
+  }, [currentMood])
+
+  const emoji = PET_EMOJI_MAP[petType][stage][displayMood]
+  const moodText = getMoodText(displayMood, petType)
+  const moodAnimation = MOOD_ANIMATION_MAP[displayMood]
   const stageInfo = STAGE_THRESHOLDS[stage]
   const sizeClass = STAGE_SIZE_MAP[stage]
   const nextStage = STAGE_THRESHOLDS.find((t) => t.stage === stage + 1)
@@ -135,7 +181,7 @@ export function PetDisplay({ actionMood, previewSkinColor, previewAccessory }: P
     <div className="flex flex-col items-center">
       <div className="relative mb-4">
         <div className="absolute inset-0 bg-gradient-radial from-peach-200/40 to-transparent rounded-full blur-3xl scale-150" />
-        <div className="relative pet-breathe">
+        <div className={`relative ${moodAnimation}`}>
           {accessoryEmoji && (
             <span
               className={`absolute ${accessoryStyle} ${accessorySizeClass} select-none z-10 pointer-events-none animate-bounce`}
@@ -145,7 +191,9 @@ export function PetDisplay({ actionMood, previewSkinColor, previewAccessory }: P
             </span>
           )}
           <span
-            className={`${sizeClass} select-none block transition-all duration-700`}
+            className={`${sizeClass} select-none block transition-all duration-500 ease-out ${
+              isTransitioning ? 'opacity-0 scale-75 blur-sm' : 'opacity-100 scale-100 blur-0'
+            }`}
             style={{ filter: skinFilter }}
           >
             {emoji}
@@ -158,7 +206,7 @@ export function PetDisplay({ actionMood, previewSkinColor, previewAccessory }: P
           {stageInfo.name}
         </span>
       </div>
-      <p className="text-gray-500 text-sm">{moodText}</p>
+      <p className={`text-gray-500 text-sm transition-all duration-300 ${isTransitioning ? 'opacity-0 translate-y-1' : 'opacity-100 translate-y-0'}`}>{moodText}</p>
       <p className="text-gray-400 text-xs mt-1">{progressText}</p>
     </div>
   )
