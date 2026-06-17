@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users, Shirt } from 'lucide-react'
+import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users, Shirt, BarChart3 } from 'lucide-react'
 import { PetDisplay, type ActionMood } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -142,6 +142,13 @@ export default function Home() {
                 {diaryEvents.length}
               </span>
             )}
+          </button>
+          <button
+            onClick={() => navigate('/statistics')}
+            className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-blue-500 hover:text-blue-600 hover:bg-white transition-all"
+            title="数据统计"
+          >
+            <BarChart3 className="w-5 h-5" />
           </button>
           <button
             onClick={() => navigate('/settings')}

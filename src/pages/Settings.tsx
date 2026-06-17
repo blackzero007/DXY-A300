@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint, Volume2, VolumeX, Bell, BellOff, Clock, Timer } from 'lucide-react'
+import { ArrowLeft, Edit3, Trophy, ChevronRight, PawPrint, Volume2, VolumeX, Bell, BellOff, Clock, Timer, BarChart3 } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { NameModal } from '@/components/NameModal'
@@ -185,6 +185,22 @@ export default function Settings() {
                 <div className="text-left">
                   <p className="font-bold text-gray-800">成就徽章</p>
                   <p className="text-xs text-gray-400">已解锁 {achievementProgress}</p>
+                </div>
+              </div>
+              <ChevronRight className="w-5 h-5 text-gray-400" />
+            </button>
+
+            <button
+              onClick={() => navigate('/statistics')}
+              className="w-full p-4 bg-white/60 rounded-2xl flex items-center justify-between hover:bg-white/80 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-blue-100 flex items-center justify-center">
+                  <BarChart3 className="w-5 h-5 text-blue-500" />
+                </div>
+                <div className="text-left">
+                  <p className="font-bold text-gray-800">数据统计</p>
+                  <p className="text-xs text-gray-400">查看状态趋势与累计数据</p>
                 </div>
               </div>
               <ChevronRight className="w-5 h-5 text-gray-400" />

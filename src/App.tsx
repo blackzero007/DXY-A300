@@ -5,6 +5,7 @@ import Achievements from "@/pages/Achievements";
 import PetSelect from "@/pages/PetSelect";
 import Diary from "@/pages/Diary";
 import FriendPet from "@/pages/FriendPet";
+import Statistics from "@/pages/Statistics";
 import { usePetDecay } from "@/hooks/usePetDecay";
 
 function AppContent() {
@@ -17,6 +18,7 @@ function AppContent() {
       <Route path="/pets" element={<PetSelect />} />
       <Route path="/diary" element={<Diary />} />
       <Route path="/friend" element={<FriendPet />} />
+      <Route path="/statistics" element={<Statistics />} />
     </Routes>
   );
 }

@@ -175,6 +175,7 @@ export interface AchievementState {
   unlockedAchievements: AchievementRecord[]
   lastActionDate: string
   consecutiveDays: number
+  maxConsecutiveDays: number
 }
 
 const ACHIEVEMENT_STORAGE_KEY = 'virtual-pet-achievements'
@@ -183,6 +184,7 @@ const DEFAULT_ACHIEVEMENT_STATE: AchievementState = {
   unlockedAchievements: [],
   lastActionDate: '',
   consecutiveDays: 0,
+  maxConsecutiveDays: 0,
 }
 
 export function loadAchievementState(): AchievementState {
@@ -190,7 +192,11 @@ export function loadAchievementState(): AchievementState {
     const saved = localStorage.getItem(ACHIEVEMENT_STORAGE_KEY)
     if (saved) {
       const parsed = JSON.parse(saved) as AchievementState
-      return { ...DEFAULT_ACHIEVEMENT_STATE, ...parsed }
+      const state = { ...DEFAULT_ACHIEVEMENT_STATE, ...parsed }
+      if (state.consecutiveDays > state.maxConsecutiveDays) {
+        state.maxConsecutiveDays = state.consecutiveDays
+      }
+      return state
     }
   } catch {
     console.error('Failed to load achievement state from localStorage')
@@ -210,22 +216,33 @@ export function updateConsecutiveDays(state: AchievementState): AchievementState
   const today = new Date().toDateString()
   const lastDate = state.lastActionDate
 
+  let newConsecutiveDays = state.consecutiveDays
+
   if (!lastDate) {
-    return { ...state, lastActionDate: today, consecutiveDays: 1 }
+    newConsecutiveDays = 1
+  } else {
+    const todayDate = new Date(today)
+    const lastActionDateObj = new Date(lastDate)
+
+    const diffTime = todayDate.getTime() - lastActionDateObj.getTime()
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+
+    if (diffDays === 0) {
+      return state
+    } else if (diffDays === 1) {
+      newConsecutiveDays = state.consecutiveDays + 1
+    } else {
+      newConsecutiveDays = 1
+    }
   }
 
-  const todayDate = new Date(today)
-  const lastActionDateObj = new Date(lastDate)
+  const newMaxConsecutiveDays = Math.max(state.maxConsecutiveDays, newConsecutiveDays)
 
-  const diffTime = todayDate.getTime() - lastActionDateObj.getTime()
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24))
-
-  if (diffDays === 0) {
-    return state
-  } else if (diffDays === 1) {
-    return { ...state, lastActionDate: today, consecutiveDays: state.consecutiveDays + 1 }
-  } else {
-    return { ...state, lastActionDate: today, consecutiveDays: 1 }
+  return {
+    ...state,
+    lastActionDate: today,
+    consecutiveDays: newConsecutiveDays,
+    maxConsecutiveDays: newMaxConsecutiveDays,
   }
 }
 
