@@ -1,10 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle } from 'lucide-react'
+import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
 import { NameModal } from '@/components/NameModal'
+import { ShareModal } from '@/components/ShareModal'
+import { FriendCodeModal } from '@/components/FriendCodeModal'
 import { EvolutionCelebration } from '@/components/EvolutionCelebration'
 import { AchievementNotification } from '@/components/AchievementNotification'
 import { DailyTasks } from '@/components/DailyTasks'
@@ -16,12 +18,15 @@ import { useAchievementStore } from '@/store/useAchievementStore'
 import { useDiaryStore } from '@/store/useDiaryStore'
 import { PET_TYPE_INFO, type EvolutionStage } from '@/utils/storage'
 import type { Achievement } from '@/utils/achievements'
+import type { SharePetData } from '@/utils/share'
 
 export default function Home() {
   usePetDecay()
   const navigate = useNavigate()
   const [actionMood, setActionMood] = useState<'eating' | 'playing' | null>(null)
   const [showNameModal, setShowNameModal] = useState(false)
+  const [showShareModal, setShowShareModal] = useState(false)
+  const [showFriendCodeModal, setShowFriendCodeModal] = useState(false)
   const [showCatchFoodGame, setShowCatchFoodGame] = useState(false)
   const [showMemoryCardGame, setShowMemoryCardGame] = useState(false)
   const [evolutionStage, setEvolutionStage] = useState<EvolutionStage | null>(null)
@@ -32,6 +37,11 @@ export default function Home() {
   const { setOnEvolution } = usePetStore()
   const { setOnAchievementUnlock, unlockedAchievements } = useAchievementStore()
   const diaryEvents = useDiaryStore((s) => s.events)
+
+  const handleViewFriendPet = (data: SharePetData) => {
+    setShowFriendCodeModal(false)
+    navigate('/friend', { state: { petData: data } })
+  }
 
   useEffect(() => {
     if (!currentPet.hasNamed) {
@@ -73,7 +83,24 @@ export default function Home() {
       </div>
 
       <div className="relative w-full max-w-md">
+        <div className="absolute -top-2 left-0 z-10 flex gap-2">
+          <button
+            onClick={() => setShowFriendCodeModal(true)}
+            className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-purple-500 hover:text-purple-600 hover:bg-white transition-all"
+            title="查看好友宠物"
+          >
+            <Users className="w-5 h-5" />
+          </button>
+        </div>
+
         <div className="absolute -top-2 right-0 z-10 flex gap-2">
+          <button
+            onClick={() => setShowShareModal(true)}
+            className="p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-pink-500 hover:text-pink-600 hover:bg-white transition-all"
+            title="分享宠物"
+          >
+            <Share2 className="w-5 h-5" />
+          </button>
           <button
             onClick={() => navigate('/pets')}
             className="relative p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-purple-500 hover:text-purple-600 hover:bg-white transition-all"
@@ -203,6 +230,18 @@ export default function Home() {
       <MemoryCardGame
         isOpen={showMemoryCardGame}
         onClose={() => setShowMemoryCardGame(false)}
+      />
+
+      <ShareModal
+        isOpen={showShareModal}
+        onClose={() => setShowShareModal(false)}
+        pet={currentPet}
+      />
+
+      <FriendCodeModal
+        isOpen={showFriendCodeModal}
+        onClose={() => setShowFriendCodeModal(false)}
+        onViewPet={handleViewFriendPet}
       />
     </div>
   )

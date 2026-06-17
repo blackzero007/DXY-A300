@@ -4,6 +4,7 @@ import Settings from "@/pages/Settings";
 import Achievements from "@/pages/Achievements";
 import PetSelect from "@/pages/PetSelect";
 import Diary from "@/pages/Diary";
+import FriendPet from "@/pages/FriendPet";
 
 export default function App() {
   return (
@@ -14,6 +15,7 @@ export default function App() {
         <Route path="/achievements" element={<Achievements />} />
         <Route path="/pets" element={<PetSelect />} />
         <Route path="/diary" element={<Diary />} />
+        <Route path="/friend" element={<FriendPet />} />
       </Routes>
     </Router>
   );
