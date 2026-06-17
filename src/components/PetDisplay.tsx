@@ -1,5 +1,5 @@
 import { usePetStore } from '@/store/usePetStore'
-import { STAGE_THRESHOLDS, PET_TYPE_INFO, type EvolutionStage, type PetType } from '@/utils/storage'
+import { STAGE_THRESHOLDS, type EvolutionStage, type PetType } from '@/utils/storage'
 
 type PetMood = 'happy' | 'normal' | 'hungry' | 'sad' | 'weak' | 'eating' | 'playing'
 
@@ -50,7 +50,6 @@ function getMood(hunger: number, happiness: number): PetMood {
 }
 
 function getMoodText(mood: PetMood, petType: PetType): string {
-  const typeInfo = PET_TYPE_INFO[petType]
   switch (mood) {
     case 'happy':
       return '开心~'

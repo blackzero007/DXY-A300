@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Settings, Trophy, PawPrint } from 'lucide-react'
+import { Settings, Trophy, PawPrint, BookOpen } from 'lucide-react'
 import { PetDisplay } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
@@ -11,7 +11,7 @@ import { DailyTasks } from '@/components/DailyTasks'
 import { usePetDecay } from '@/hooks/usePetDecay'
 import { usePetStore } from '@/store/usePetStore'
 import { useAchievementStore } from '@/store/useAchievementStore'
-import { useTaskStore } from '@/store/useTaskStore'
+import { useDiaryStore } from '@/store/useDiaryStore'
 import { PET_TYPE_INFO, type EvolutionStage } from '@/utils/storage'
 import type { Achievement } from '@/utils/achievements'
 
@@ -27,6 +27,7 @@ export default function Home() {
   const switchPet = usePetStore((s) => s.switchPet)
   const { setOnEvolution } = usePetStore()
   const { setOnAchievementUnlock, unlockedAchievements } = useAchievementStore()
+  const diaryEvents = useDiaryStore((s) => s.events)
 
   useEffect(() => {
     if (!currentPet.hasNamed) {
@@ -89,6 +90,18 @@ export default function Home() {
             {unlockedAchievements.length > 0 && (
               <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
                 {unlockedAchievements.length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => navigate('/diary')}
+            className="relative p-3 rounded-2xl bg-white/80 backdrop-blur-sm shadow-lg border border-white/50 text-amber-600 hover:text-amber-700 hover:bg-white transition-all"
+            title="宠物日记"
+          >
+            <BookOpen className="w-5 h-5" />
+            {diaryEvents.length > 0 && (
+              <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                {diaryEvents.length}
               </span>
             )}
           </button>

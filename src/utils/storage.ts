@@ -432,3 +432,75 @@ export function refreshDailyTasksIfNeeded(state: TaskState): TaskState {
 
   return state
 }
+
+export type DiaryEventType = 'feed' | 'play' | 'evolution' | 'offline_return' | 'rename'
+
+export interface DiaryEvent {
+  id: string
+  petId: string
+  type: DiaryEventType
+  timestamp: number
+  description: string
+  details?: Record<string, unknown>
+}
+
+export interface DiaryState {
+  events: DiaryEvent[]
+}
+
+const DIARY_STORAGE_KEY = 'virtual-pet-diary'
+
+const DEFAULT_DIARY_STATE: DiaryState = {
+  events: [],
+}
+
+export function loadDiaryState(): DiaryState {
+  try {
+    const saved = localStorage.getItem(DIARY_STORAGE_KEY)
+    if (saved) {
+      const parsed = JSON.parse(saved) as DiaryState
+      return { ...DEFAULT_DIARY_STATE, ...parsed }
+    }
+  } catch {
+    console.error('Failed to load diary state from localStorage')
+  }
+  return { ...DEFAULT_DIARY_STATE }
+}
+
+export function saveDiaryState(state: DiaryState): void {
+  try {
+    localStorage.setItem(DIARY_STORAGE_KEY, JSON.stringify(state))
+  } catch {
+    console.error('Failed to save diary state to localStorage')
+  }
+}
+
+export function addDiaryEvent(state: DiaryState, event: Omit<DiaryEvent, 'id'>): DiaryState {
+  const newEvent: DiaryEvent = {
+    ...event,
+    id: `diary-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+  }
+  return {
+    ...state,
+    events: [newEvent, ...state.events],
+  }
+}
+
+export function getEventsByDate(state: DiaryState, date: Date): DiaryEvent[] {
+  const dateStr = date.toDateString()
+  return state.events.filter((event) => new Date(event.timestamp).toDateString() === dateStr)
+}
+
+export function getAvailableDates(state: DiaryState): Date[] {
+  const dateSet = new Set<string>()
+  state.events.forEach((event) => {
+    dateSet.add(new Date(event.timestamp).toDateString())
+  })
+  return Array.from(dateSet)
+    .map((dateStr) => new Date(dateStr))
+    .sort((a, b) => b.getTime() - a.getTime())
+}
+
+export function getEventsByPetId(state: DiaryState, petId: string): DiaryEvent[] {
+  return state.events.filter((event) => event.petId === petId)
+}

@@ -10,7 +10,6 @@ import {
   refreshDailyTasksIfNeeded,
   type TaskState,
   type TaskType,
-  type DailyTask,
 } from '@/utils/storage'
 
 interface TaskStore extends TaskState {

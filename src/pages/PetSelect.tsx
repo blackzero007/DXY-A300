@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, Plus, Check, Edit3 } from 'lucide-react'
+import { ArrowLeft, Plus, Check } from 'lucide-react'
 import { usePetStore } from '@/store/usePetStore'
 import { NameModal } from '@/components/NameModal'
 import { PET_TYPE_INFO, STAGE_THRESHOLDS, computeStage, type PetType } from '@/utils/storage'

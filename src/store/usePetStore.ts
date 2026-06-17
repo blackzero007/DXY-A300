@@ -10,9 +10,11 @@ import {
   type EvolutionStage,
   type MultiPetState,
   type PetType,
+  STAGE_THRESHOLDS,
 } from '@/utils/storage'
 import { useAchievementStore } from '@/store/useAchievementStore'
 import { useTaskStore } from '@/store/useTaskStore'
+import { useDiaryStore } from '@/store/useDiaryStore'
 import type { AchievementCheckState } from '@/utils/achievements'
 
 interface PetStore extends MultiPetState {
@@ -66,6 +68,49 @@ export const usePetStore = create<PetStore>((set, get) => ({
     if (get()._initialized) return
     const loaded = loadPetState()
     const withDecay = calculateOfflineDecay(loaded)
+
+    const now = Date.now()
+    loaded.pets.forEach(loadedPet => {
+      const updatedPet = withDecay.pets.find(p => p.id === loadedPet.id)
+      if (!updatedPet) return
+
+      const elapsedSeconds = Math.floor((now - loadedPet.lastUpdateTime) / 1000)
+      if (elapsedSeconds > 60) {
+        const hungerChange = updatedPet.hunger - loadedPet.hunger
+        const happinessChange = updatedPet.happiness - loadedPet.happiness
+
+        if (hungerChange !== 0 || happinessChange !== 0) {
+          const hours = Math.floor(elapsedSeconds / 3600)
+          const minutes = Math.floor((elapsedSeconds % 3600) / 60)
+          let timeAgo = ''
+          if (hours > 0) {
+            timeAgo += `${hours}小时`
+          }
+          if (minutes > 0) {
+            timeAgo += `${minutes}分钟`
+          }
+          if (!timeAgo) {
+            timeAgo += `${elapsedSeconds}秒`
+          }
+
+          useDiaryStore.getState().recordEvent(
+            loadedPet.id,
+            'offline_return',
+            `离线${timeAgo}后归来`,
+            {
+              hungerBefore: loadedPet.hunger,
+              hungerAfter: updatedPet.hunger,
+              hungerChange,
+              happinessBefore: loadedPet.happiness,
+              happinessAfter: updatedPet.happiness,
+              happinessChange,
+              elapsedSeconds,
+            }
+          )
+        }
+      }
+    })
+
     set({ ...withDecay, _initialized: true })
     savePetState(withDecay)
   },
@@ -108,7 +153,31 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const newStage = computeStage(newTotalFeedCount + pet.totalPlayCount)
     set(newState)
     savePetState(newState)
+
+    useDiaryStore.getState().recordEvent(
+      pet.id,
+      'feed',
+      '享用了美味的食物',
+      {
+        hungerBefore: pet.hunger,
+        hungerAfter: newHunger,
+        totalFeedCount: newTotalFeedCount,
+      }
+    )
+
     if (newStage > prevStage) {
+      const stageName = STAGE_THRESHOLDS[newStage].name
+      useDiaryStore.getState().recordEvent(
+        pet.id,
+        'evolution',
+        `进化到了${stageName}阶段`,
+        {
+          oldStage: prevStage,
+          newStage,
+          stageName,
+          totalActionCount: newTotalFeedCount + pet.totalPlayCount,
+        }
+      )
       get().onEvolution?.(newStage)
     }
     useTaskStore.getState().updateProgress('feed', 1)
@@ -132,7 +201,31 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const newStage = computeStage(pet.totalFeedCount + newTotalPlayCount)
     set(newState)
     savePetState(newState)
+
+    useDiaryStore.getState().recordEvent(
+      pet.id,
+      'play',
+      '开心地玩耍了一会儿',
+      {
+        happinessBefore: pet.happiness,
+        happinessAfter: newHappiness,
+        totalPlayCount: newTotalPlayCount,
+      }
+    )
+
     if (newStage > prevStage) {
+      const stageName = STAGE_THRESHOLDS[newStage].name
+      useDiaryStore.getState().recordEvent(
+        pet.id,
+        'evolution',
+        `进化到了${stageName}阶段`,
+        {
+          oldStage: prevStage,
+          newStage,
+          stageName,
+          totalActionCount: pet.totalFeedCount + newTotalPlayCount,
+        }
+      )
       get().onEvolution?.(newStage)
     }
     useTaskStore.getState().updateProgress('play', 1)
@@ -181,6 +274,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
   setPetName: (name: string) => {
     const state = get()
     const pet = getCurrentPet(state)
+    const oldName = pet.petName
     const newPet = {
       ...pet,
       petName: name,
@@ -190,6 +284,18 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const newState = { ...state, pets: newPets }
     set(newState)
     savePetState(newState)
+
+    useDiaryStore.getState().recordEvent(
+      pet.id,
+      'rename',
+      pet.hasNamed ? `改名为"${name}"` : `被命名为"${name}"`,
+      {
+        oldName,
+        newName: name,
+        isFirstNaming: !pet.hasNamed,
+      }
+    )
+
     get().checkAchievements()
   },
 
