@@ -19,7 +19,16 @@ import { useTaskStore } from '@/store/useTaskStore'
 import { useDiaryStore } from '@/store/useDiaryStore'
 import type { AchievementCheckState } from '@/utils/achievements'
 
+export interface StatusChange {
+  id: string
+  petId: string
+  type: 'hunger' | 'happiness'
+  amount: number
+  timestamp: number
+}
+
 interface PetStore extends MultiPetState {
+  statusChanges: StatusChange[]
   feed: () => void
   play: () => void
   decay: () => void
@@ -36,6 +45,7 @@ interface PetStore extends MultiPetState {
   setOnEvolution: (cb: ((stage: EvolutionStage) => void) | undefined) => void
   gameReward: (type: 'hunger' | 'happiness', amount: number) => void
   checkAchievements: () => void
+  clearStatusChange: (id: string) => void
   _initialized: boolean
 }
 
@@ -89,8 +99,13 @@ const _initialPetState = (() => {
   return withDecay
 })()
 
+function generateStatusChangeId(): string {
+  return `sc-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+}
+
 export const usePetStore = create<PetStore>((set, get) => ({
   ..._initialPetState,
+  statusChanges: [],
   onEvolution: undefined,
   _initialized: true,
 
@@ -146,6 +161,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const pet = getCurrentPet(state)
     const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
     const newHunger = Math.min(100, pet.hunger + 15)
+    const hungerChange = newHunger - pet.hunger
     const newTotalFeedCount = pet.totalFeedCount + 1
     const newPet = {
       ...pet,
@@ -154,7 +170,14 @@ export const usePetStore = create<PetStore>((set, get) => ({
       totalFeedCount: newTotalFeedCount,
     }
     const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
-    const newState = { ...state, pets: newPets }
+    const newStatusChange: StatusChange = {
+      id: generateStatusChangeId(),
+      petId: pet.id,
+      type: 'hunger',
+      amount: hungerChange,
+      timestamp: Date.now(),
+    }
+    const newState = { ...state, pets: newPets, statusChanges: [...state.statusChanges, newStatusChange] }
     const newStage = computeStage(newTotalFeedCount + pet.totalPlayCount)
     set(newState)
     savePetState(newState)
@@ -194,6 +217,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const pet = getCurrentPet(state)
     const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
     const newHappiness = Math.min(100, pet.happiness + 20)
+    const happinessChange = newHappiness - pet.happiness
     const newTotalPlayCount = pet.totalPlayCount + 1
     const newPet = {
       ...pet,
@@ -202,7 +226,14 @@ export const usePetStore = create<PetStore>((set, get) => ({
       totalPlayCount: newTotalPlayCount,
     }
     const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
-    const newState = { ...state, pets: newPets }
+    const newStatusChange: StatusChange = {
+      id: generateStatusChangeId(),
+      petId: pet.id,
+      type: 'happiness',
+      amount: happinessChange,
+      timestamp: Date.now(),
+    }
+    const newState = { ...state, pets: newPets, statusChanges: [...state.statusChanges, newStatusChange] }
     const newStage = computeStage(pet.totalFeedCount + newTotalPlayCount)
     set(newState)
     savePetState(newState)
@@ -241,6 +272,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const state = get()
     const now = Date.now()
     let hasChanges = false
+    const newStatusChanges: StatusChange[] = []
     const newPets = state.pets.map(pet => {
       const elapsedSeconds = Math.floor((now - pet.lastUpdateTime) / 1000)
       if (elapsedSeconds < 1) return pet
@@ -261,6 +293,24 @@ export const usePetStore = create<PetStore>((set, get) => ({
       const newHappiness = Math.max(0, pet.happiness - happinessDecay)
       const newHungerAccum = currentHungerAccum % 30
       const newHappinessAccum = currentHappinessAccum % 20
+      if (hungerDecay > 0) {
+        newStatusChanges.push({
+          id: generateStatusChangeId(),
+          petId: pet.id,
+          type: 'hunger',
+          amount: -hungerDecay,
+          timestamp: Date.now(),
+        })
+      }
+      if (happinessDecay > 0) {
+        newStatusChanges.push({
+          id: generateStatusChangeId(),
+          petId: pet.id,
+          type: 'happiness',
+          amount: -happinessDecay,
+          timestamp: Date.now(),
+        })
+      }
       return {
         ...pet,
         hunger: newHunger,
@@ -271,7 +321,7 @@ export const usePetStore = create<PetStore>((set, get) => ({
       }
     })
     if (!hasChanges) return
-    const newState = { ...state, pets: newPets }
+    const newState = { ...state, pets: newPets, statusChanges: [...state.statusChanges, ...newStatusChanges] }
     set(newState)
     savePetState(newState)
   },
@@ -337,16 +387,28 @@ export const usePetStore = create<PetStore>((set, get) => ({
     const pet = getCurrentPet(state)
     const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
     const updates: Partial<PetState> = { lastUpdateTime: Date.now() }
+    let actualChange = 0
     if (type === 'hunger') {
-      updates.hunger = Math.min(100, pet.hunger + amount)
+      const newHunger = Math.min(100, pet.hunger + amount)
+      actualChange = newHunger - pet.hunger
+      updates.hunger = newHunger
       updates.totalFeedCount = pet.totalFeedCount + 1
     } else {
-      updates.happiness = Math.min(100, pet.happiness + amount)
+      const newHappiness = Math.min(100, pet.happiness + amount)
+      actualChange = newHappiness - pet.happiness
+      updates.happiness = newHappiness
       updates.totalPlayCount = pet.totalPlayCount + 1
     }
     const newPet = { ...pet, ...updates }
     const newPets = state.pets.map(p => p.id === pet.id ? newPet : p)
-    const newState = { ...state, pets: newPets }
+    const newStatusChange: StatusChange = {
+      id: generateStatusChangeId(),
+      petId: pet.id,
+      type,
+      amount: actualChange,
+      timestamp: Date.now(),
+    }
+    const newState = { ...state, pets: newPets, statusChanges: [...state.statusChanges, newStatusChange] }
     const newStage = computeStage(newPet.totalFeedCount + newPet.totalPlayCount)
     set(newState)
     savePetState(newState)
@@ -387,6 +449,10 @@ export const usePetStore = create<PetStore>((set, get) => ({
       useTaskStore.getState().updateProgress('play', 1)
     }
     get().checkAchievements()
+  },
+
+  clearStatusChange: (id: string) => {
+    set({ statusChanges: get().statusChanges.filter(sc => sc.id !== id) })
   },
 
   checkAchievements: () => {
