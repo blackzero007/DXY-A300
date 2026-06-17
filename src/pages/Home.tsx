@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Settings, Trophy, PawPrint, BookOpen, Gamepad2, Puzzle, Share2, Users, Shirt } from 'lucide-react'
-import { PetDisplay } from '@/components/PetDisplay'
+import { PetDisplay, type ActionMood } from '@/components/PetDisplay'
 import { StatusBar } from '@/components/StatusBar'
 import { ActionButtons } from '@/components/ActionButtons'
 import { NameModal } from '@/components/NameModal'
@@ -24,7 +24,7 @@ import type { SharePetData } from '@/utils/share'
 export default function Home() {
   usePetDecay()
   const navigate = useNavigate()
-  const [actionMood, setActionMood] = useState<'eating' | 'playing' | null>(null)
+  const [actionMood, setActionMood] = useState<ActionMood | null>(null)
   const [showNameModal, setShowNameModal] = useState(false)
   const [showShareModal, setShowShareModal] = useState(false)
   const [showFriendCodeModal, setShowFriendCodeModal] = useState(false)
@@ -70,9 +70,9 @@ export default function Home() {
     }
   }, [setOnEvolution, setOnAchievementUnlock, handleEvolution, handleAchievementUnlock])
 
-  const handleAction = (action: 'feed' | 'play') => {
-    setActionMood(action === 'feed' ? 'eating' : 'playing')
-    setTimeout(() => setActionMood(null), 1000)
+  const handleAction = (actionMood: ActionMood) => {
+    setActionMood(actionMood)
+    setTimeout(() => setActionMood(null), 2000)
   }
 
   const isLowStatus = currentPet.hunger < 30 || currentPet.happiness < 30

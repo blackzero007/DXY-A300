@@ -27,10 +27,28 @@ export interface StatusChange {
   timestamp: number
 }
 
+type FoodType = 'catfood' | 'can' | 'snack'
+type PlayType = 'ball' | 'wand' | 'walk'
+
+const FOOD_INFO: Record<FoodType, { name: string; amount: number }> = {
+  catfood: { name: '猫粮', amount: 10 },
+  can: { name: '罐头', amount: 20 },
+  snack: { name: '零食', amount: 15 },
+}
+
+const PLAY_INFO: Record<PlayType, { name: string; amount: number }> = {
+  ball: { name: '抛球', amount: 15 },
+  wand: { name: '逗猫棒', amount: 20 },
+  walk: { name: '散步', amount: 10 },
+}
+
+export { FOOD_INFO, PLAY_INFO }
+export type { FoodType, PlayType }
+
 interface PetStore extends MultiPetState {
   statusChanges: StatusChange[]
-  feed: () => void
-  play: () => void
+  feed: (foodType?: FoodType) => void
+  play: (playType?: PlayType) => void
   decay: () => void
   init: () => void
   setPetName: (name: string) => void
@@ -156,11 +174,13 @@ export const usePetStore = create<PetStore>((set, get) => ({
     }
   },
 
-  feed: () => {
+  feed: (foodType: FoodType = 'catfood') => {
     const state = get()
     const pet = getCurrentPet(state)
     const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
-    const newHunger = Math.min(100, pet.hunger + 15)
+    const amount = FOOD_INFO[foodType].amount
+    const foodName = FOOD_INFO[foodType].name
+    const newHunger = Math.min(100, pet.hunger + amount)
     const hungerChange = newHunger - pet.hunger
     const newTotalFeedCount = pet.totalFeedCount + 1
     const newPet = {
@@ -185,11 +205,13 @@ export const usePetStore = create<PetStore>((set, get) => ({
     useDiaryStore.getState().recordEvent(
       pet.id,
       'feed',
-      '享用了美味的食物',
+      `享用了${foodName}`,
       {
         hungerBefore: pet.hunger,
         hungerAfter: newHunger,
         totalFeedCount: newTotalFeedCount,
+        foodType,
+        amount,
       }
     )
 
@@ -212,11 +234,13 @@ export const usePetStore = create<PetStore>((set, get) => ({
     get().checkAchievements()
   },
 
-  play: () => {
+  play: (playType: PlayType = 'ball') => {
     const state = get()
     const pet = getCurrentPet(state)
     const prevStage = computeStage(pet.totalFeedCount + pet.totalPlayCount)
-    const newHappiness = Math.min(100, pet.happiness + 20)
+    const amount = PLAY_INFO[playType].amount
+    const playName = PLAY_INFO[playType].name
+    const newHappiness = Math.min(100, pet.happiness + amount)
     const happinessChange = newHappiness - pet.happiness
     const newTotalPlayCount = pet.totalPlayCount + 1
     const newPet = {
@@ -241,11 +265,13 @@ export const usePetStore = create<PetStore>((set, get) => ({
     useDiaryStore.getState().recordEvent(
       pet.id,
       'play',
-      '开心地玩耍了一会儿',
+      `${playName}玩得很开心`,
       {
         happinessBefore: pet.happiness,
         happinessAfter: newHappiness,
         totalPlayCount: newTotalPlayCount,
+        playType,
+        amount,
       }
     )
 

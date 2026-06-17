@@ -322,6 +322,130 @@ body {
   }
 }
 
+.mood-eating-catfood {
+  animation: moodEatingCatfood 0.5s ease-in-out infinite;
+}
+
+@keyframes moodEatingCatfood {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  25% {
+    transform: scale(1.04) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.08) rotate(1deg);
+  }
+  75% {
+    transform: scale(1.04) rotate(-1deg);
+  }
+}
+
+.mood-eating-can {
+  animation: moodEatingCan 0.35s ease-in-out infinite;
+}
+
+@keyframes moodEatingCan {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  30% {
+    transform: scale(1.12) rotate(3deg);
+  }
+  60% {
+    transform: scale(1.06) rotate(-2deg);
+  }
+}
+
+.mood-eating-snack {
+  animation: moodEatingSnack 0.25s ease-in-out infinite;
+}
+
+@keyframes moodEatingSnack {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+  }
+  50% {
+    transform: scale(1.05) translateY(-3px);
+  }
+}
+
+.mood-playing-ball {
+  animation: moodPlayingBall 0.5s ease-in-out infinite;
+}
+
+@keyframes moodPlayingBall {
+  0%, 100% {
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  20% {
+    transform: translateY(-25px) scale(1.05) rotate(-8deg);
+  }
+  40% {
+    transform: translateY(-5px) scale(1.1) rotate(5deg);
+  }
+  60% {
+    transform: translateY(-20px) scale(1.05) rotate(-5deg);
+  }
+  80% {
+    transform: translateY(-8px) scale(1.08) rotate(3deg);
+  }
+}
+
+.mood-playing-wand {
+  animation: moodPlayingWand 0.7s ease-in-out infinite;
+}
+
+@keyframes moodPlayingWand {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  25% {
+    transform: translateY(-15px) rotate(15deg) scale(1.05);
+  }
+  50% {
+    transform: translateY(-25px) rotate(-10deg) scale(1.1);
+  }
+  75% {
+    transform: translateY(-10px) rotate(8deg) scale(1.03);
+  }
+}
+
+.mood-playing-walk {
+  animation: moodPlayingWalk 1.2s ease-in-out infinite;
+}
+
+@keyframes moodPlayingWalk {
+  0%, 100% {
+    transform: translateX(0) translateY(0) rotate(0deg);
+  }
+  15% {
+    transform: translateX(-8px) translateY(-5px) rotate(-3deg);
+  }
+  30% {
+    transform: translateX(0) translateY(0) rotate(0deg);
+  }
+  45% {
+    transform: translateX(8px) translateY(-5px) rotate(3deg);
+  }
+  60% {
+    transform: translateX(0) translateY(0) rotate(0deg);
+  }
+}
+
+.cooldown-ring {
+  animation: cooldownSpin 3s linear forwards;
+}
+
+@keyframes cooldownSpin {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
 .status-bump-green {
   animation: statusBumpGreen 0.6s ease-out;
 }
