@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { usePetStore } from '@/store/usePetStore'
 
 interface MemoryCardGameProps {
@@ -49,16 +49,28 @@ export function MemoryCardGame({ isOpen, onClose }: MemoryCardGameProps) {
   const [isChecking, setIsChecking] = useState(false)
   const [showResult, setShowResult] = useState(false)
 
+  const timeoutRef = useRef<number | null>(null)
+  const gameKeyRef = useRef(0)
+
+  const clearPendingTimeout = useCallback(() => {
+    if (timeoutRef.current !== null) {
+      clearTimeout(timeoutRef.current)
+      timeoutRef.current = null
+    }
+  }, [])
+
   const totalPairs = GRID_SIZE / 2
 
   const resetGame = useCallback(() => {
+    clearPendingTimeout()
+    gameKeyRef.current += 1
     setCards(createCards())
     setFlippedIds([])
     setAttempts(0)
     setMatchedPairs(0)
     setIsChecking(false)
     setShowResult(false)
-  }, [])
+  }, [clearPendingTimeout])
 
   const startGame = useCallback(() => {
     resetGame()
@@ -81,6 +93,12 @@ export function MemoryCardGame({ isOpen, onClose }: MemoryCardGameProps) {
   }, [isOpen, resetGame])
 
   useEffect(() => {
+    return () => {
+      clearPendingTimeout()
+    }
+  }, [clearPendingTimeout])
+
+  useEffect(() => {
     if (flippedIds.length !== 2 || isChecking) return
 
     setIsChecking(true)
@@ -95,9 +113,11 @@ export function MemoryCardGame({ isOpen, onClose }: MemoryCardGameProps) {
     }
 
     setAttempts(a => a + 1)
+    const currentGameKey = gameKeyRef.current
 
     if (firstCard.emoji === secondCard.emoji) {
-      setTimeout(() => {
+      timeoutRef.current = window.setTimeout(() => {
+        if (gameKeyRef.current !== currentGameKey) return
         setCards(prev =>
           prev.map(c =>
             c.id === first || c.id === second
@@ -108,9 +128,11 @@ export function MemoryCardGame({ isOpen, onClose }: MemoryCardGameProps) {
         setMatchedPairs(p => p + 1)
         setFlippedIds([])
         setIsChecking(false)
+        timeoutRef.current = null
       }, 400)
     } else {
-      setTimeout(() => {
+      timeoutRef.current = window.setTimeout(() => {
+        if (gameKeyRef.current !== currentGameKey) return
         setCards(prev =>
           prev.map(c =>
             c.id === first || c.id === second
@@ -120,6 +142,7 @@ export function MemoryCardGame({ isOpen, onClose }: MemoryCardGameProps) {
         )
         setFlippedIds([])
         setIsChecking(false)
+        timeoutRef.current = null
       }, 800)
     }
   }, [flippedIds, cards, isChecking])

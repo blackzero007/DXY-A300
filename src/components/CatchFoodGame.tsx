@@ -43,20 +43,37 @@ export function CatchFoodGame({ isOpen, onClose }: CatchFoodGameProps) {
   const animFrameRef = useRef<number>(0)
   const lastTimeRef = useRef(0)
   const spawnTimerRef = useRef(0)
+  const timerRef = useRef<number | null>(null)
+  const gameKeyRef = useRef(0)
+
+  const clearPendingTimers = useCallback(() => {
+    if (animFrameRef.current) {
+      cancelAnimationFrame(animFrameRef.current)
+      animFrameRef.current = 0
+    }
+    if (timerRef.current !== null) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    lastTimeRef.current = 0
+  }, [])
 
   useEffect(() => {
     petXRef.current = petX
   }, [petX])
 
   const resetGame = useCallback(() => {
+    clearPendingTimers()
+    gameKeyRef.current += 1
     setScore(0)
     setPetX(GAME_WIDTH / 2 - PET_SIZE / 2)
     setFoods([])
     setTimeLeft(GAME_DURATION)
     foodIdRef.current = 0
     spawnTimerRef.current = 0
+    keysRef.current.clear()
     setShowResult(false)
-  }, [])
+  }, [clearPendingTimers])
 
   const startGame = useCallback(() => {
     resetGame()
@@ -78,7 +95,9 @@ export function CatchFoodGame({ isOpen, onClose }: CatchFoodGameProps) {
   useEffect(() => {
     if (gameState !== 'playing') return
 
+    const currentGameKey = gameKeyRef.current
     const gameLoop = (timestamp: number) => {
+      if (gameKeyRef.current !== currentGameKey) return
       if (!lastTimeRef.current) lastTimeRef.current = timestamp
       const dt = Math.min((timestamp - lastTimeRef.current) / 1000, 0.05)
       lastTimeRef.current = timestamp
@@ -145,7 +164,9 @@ export function CatchFoodGame({ isOpen, onClose }: CatchFoodGameProps) {
   useEffect(() => {
     if (gameState !== 'playing') return
 
-    const timer = setInterval(() => {
+    const currentGameKey = gameKeyRef.current
+    timerRef.current = window.setInterval(() => {
+      if (gameKeyRef.current !== currentGameKey) return
       setTimeLeft(prev => {
         if (prev <= 1) {
           endGame()
@@ -155,7 +176,12 @@ export function CatchFoodGame({ isOpen, onClose }: CatchFoodGameProps) {
       })
     }, 1000)
 
-    return () => clearInterval(timer)
+    return () => {
+      if (timerRef.current !== null) {
+        clearInterval(timerRef.current)
+        timerRef.current = null
+      }
+    }
   }, [gameState, endGame])
 
   useEffect(() => {
@@ -164,6 +190,12 @@ export function CatchFoodGame({ isOpen, onClose }: CatchFoodGameProps) {
       resetGame()
     }
   }, [isOpen, resetGame])
+
+  useEffect(() => {
+    return () => {
+      clearPendingTimers()
+    }
+  }, [clearPendingTimers])
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
